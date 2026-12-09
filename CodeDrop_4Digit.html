@@ -294,8 +294,8 @@
 
     /* Received Text Box */
     .cd-recv-note {
-      background: #fffbeb;
-      border: 1px solid #fde68a;
+      background: #eff6ff;
+      border: 1.5px solid #93c5fd;
       border-radius: var(--radius-sm);
       padding: 12px;
       display: flex;
@@ -308,20 +308,19 @@
       justify-content: space-between;
       gap: 8px;
     }
-    .cd-recv-note pre {
-      margin: 0;
-      white-space: pre-wrap;
-      word-break: break-word;
+    .cd-recv-note textarea {
+      width: 100%;
+      min-height: 96px;
       font-family: var(--font-sans);
-      font-size: 13px;
+      font-size: 13.5px;
       line-height: 1.5;
       color: var(--text);
       background: #fff;
-      border: 1px solid #fef3c7;
+      border: 1px solid #bfdbfe;
       border-radius: 6px;
       padding: 10px;
-      max-height: 220px;
-      overflow: auto;
+      resize: vertical;
+      outline: none;
     }
 
     /* File List */
@@ -542,18 +541,19 @@
               <input class="cd-otp-digit" type="text" inputmode="numeric" maxlength="1" aria-label="Code digit 4" />
             </div>
             <div id="cdRecvStatus" style="font-size:12px;color:var(--text-muted);text-align:center;">Enter a 4-digit code to view shared text or download docs.</div>
+            <button id="cdBtnClearOtp" class="cd-btn cd-btn-sm" style="display:none;">Clear Code</button>
           </div>
 
           <!-- Text output (if shared) -->
           <div id="cdRecvNoteBox" class="cd-recv-note" style="display:none;">
             <div class="cd-recv-note-head">
-              <span style="font-size:12.5px;font-weight:700;color:#92400e;">📝 Shared Text</span>
+              <span style="font-size:13px;font-weight:700;color:#1e3a8a;">📝 Shared Text</span>
               <div style="display:flex;gap:6px;">
                 <button id="cdBtnCopyRecvNote" class="cd-btn cd-btn-sm cd-btn-primary">📋 Copy Text</button>
                 <button id="cdBtnDownloadRecvNote" class="cd-btn cd-btn-sm">⬇ .txt</button>
               </div>
             </div>
-            <pre id="cdRecvNoteText"></pre>
+            <textarea id="cdRecvNoteText" readonly rows="4" aria-label="Shared text content"></textarea>
           </div>
 
           <!-- Docs output (if shared) -->
@@ -651,6 +651,8 @@
        * 1. UTILITIES & PURE-JS ZIP BUILDER
        * ========================================================= */
       const PEER_PREFIX = 'payledger-cd4-';
+      const CLOUD_TOPIC_PREFIX = 'shreeji-cd4-v2-';
+      const CLOUD_MAX_FILE_BYTES = 12 * 1024 * 1024;
       const CHUNK_SIZE = 64 * 1024;
       const DB_NAME = 'CodeDropVaultDB_v1';
       const DB_STORE = 'rooms';
@@ -1186,6 +1188,7 @@
         btnClearShare: document.getElementById('cdBtnClearShare'),
         shareMeta: document.getElementById('cdShareMeta'),
         otpInputs: Array.from(document.querySelectorAll('#cdOtpBoxes .cd-otp-digit')),
+        btnClearOtp: document.getElementById('cdBtnClearOtp'),
         recvStatus: document.getElementById('cdRecvStatus'),
         recvNoteBox: document.getElementById('cdRecvNoteBox'),
         recvNoteText: document.getElementById('cdRecvNoteText'),
@@ -1222,8 +1225,10 @@
 
       const state = {
         sendCode: '',
+        sendSessionId: '',
         sendFiles: [],
         sendNote: '',
+        sendCloudReady: false,
         sendDownloads: 0,
         senderPeer: null,
         recvPeer: null,
@@ -1252,15 +1257,14 @@
       }
 
       function updateNetIndicator() {
-        if (window.__peerJsFailed || typeof window.Peer === 'undefined') {
-          if (window.__peerJsFailed) setNetStatus('offline', 'Local Vault Only (P2P Offline)');
-          else setNetStatus('connecting', 'Loading Live P2P...');
-          return;
-        }
         if (state.senderPeer && !state.senderPeer.destroyed && state.senderPeer.open) {
-          setNetStatus('online', `Live P2P Active · ${state.sendCode}`);
+          setNetStatus('online', `Live Cloud + P2P · ${state.sendCode}`);
+        } else if (state.sendCloudReady && state.sendCode) {
+          setNetStatus('online', `Live Cloud Ready · ${state.sendCode}`);
+        } else if (window.__peerJsFailed) {
+          setNetStatus('online', 'Live Cloud Relay Ready');
         } else {
-          setNetStatus('online', 'Live P2P Ready');
+          setNetStatus('online', 'Live Cloud + P2P Ready');
         }
       }
 
@@ -1385,9 +1389,79 @@
         await persistAndPublishSendRoom(allowAutoRotate);
       }
 
+      async function publishRoomToCloud(room) {
+        const topic = CLOUD_TOPIC_PREFIX + room.code;
+        const cloudFiles = [];
+        for (const f of room.files) {
+          if (f.size <= CLOUD_MAX_FILE_BYTES) {
+            try {
+              const safeName = (f.name || 'file').replace(/[\r\n]/g, '_');
+              const res = await fetch(`https://ntfy.sh/${topic}`, {
+                method: 'PUT',
+                headers: { 'Filename': safeName },
+                body: f.buffer
+              });
+              if (res.ok) {
+                const info = await res.json();
+                if (info && info.attachment && info.attachment.url) {
+                  cloudFiles.push({
+                    name: f.name,
+                    size: f.size,
+                    type: f.type,
+                    url: info.attachment.url
+                  });
+                  continue;
+                }
+              }
+            } catch {}
+          }
+          cloudFiles.push({ name: f.name, size: f.size, type: f.type, p2pOnly: true });
+        }
+
+        const manifest = {
+          _cd: 2,
+          sessionId: state.sendSessionId,
+          ts: room.createdAt,
+          note: room.note || '',
+          files: cloudFiles
+        };
+        const postRes = await fetch(`https://ntfy.sh/${topic}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(manifest)
+        });
+        if (!postRes.ok) throw new Error('Cloud relay error ' + postRes.status);
+        state.sendCloudReady = true;
+        updateNetIndicator();
+        updateShareMeta();
+      }
+
+      async function fetchRoomFromCloud(code) {
+        const topic = CLOUD_TOPIC_PREFIX + code;
+        const res = await fetch(`https://ntfy.sh/${topic}/json?poll=1&since=12h`);
+        if (!res.ok) return null;
+        const raw = await res.text();
+        let latest = null;
+        for (const line of raw.split('\n')) {
+          const trimmed = line.trim();
+          if (!trimmed) continue;
+          try {
+            const ev = JSON.parse(trimmed);
+            if (ev.event !== 'message' || !ev.message) continue;
+            const payload = JSON.parse(ev.message);
+            if (payload && payload._cd === 2) {
+              if (!latest || (payload.ts || 0) >= (latest.ts || 0)) latest = payload;
+            }
+          } catch {}
+        }
+        return latest;
+      }
+
       async function persistAndPublishSendRoom(allowAutoRotate) {
         if (!state.sendFiles.length && !state.sendNote) return;
         if (!validCode(state.sendCode)) state.sendCode = random4Digit();
+        state.sendSessionId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+        state.sendCloudReady = false;
 
         const room = {
           code: state.sendCode,
@@ -1398,6 +1472,7 @@
         memoryVault.set(room.code, room);
         renderSendUI();
         startSenderPeer(state.sendCode, allowAutoRotate);
+        publishRoomToCloud(room).catch(() => {});
         await saveRoomToVault(room);
         if (bc) bc.postMessage({ kind: 'room-updated', code: state.sendCode });
         refreshRecentVault();
@@ -1407,8 +1482,10 @@
         const parts = [];
         if (state.sendFiles.length) parts.push(`${state.sendFiles.length} doc(s)`);
         if (state.sendNote) parts.push('text');
-        const p2pText = (state.senderPeer && state.senderPeer.open) ? 'Live P2P' : 'Saved locally';
-        el.shareMeta.textContent = `${parts.join(' + ')} · ${p2pText} · ${state.sendDownloads} download(s)`;
+        const liveText = state.sendCloudReady
+          ? 'Live across devices'
+          : ((state.senderPeer && state.senderPeer.open) ? 'Live P2P' : 'Saved locally');
+        el.shareMeta.textContent = `${parts.join(' + ')} · ${liveText}${state.sendDownloads ? ` · ${state.sendDownloads} download(s)` : ''}`;
       }
 
       function renderSendFilesList() {
@@ -1558,11 +1635,14 @@
       }
 
       el.otpInputs.forEach((inp, idx) => {
+        inp.addEventListener('focus', () => inp.select());
+
         inp.addEventListener('input', () => {
           const digit = inp.value.replace(/\D/g, '').slice(-1);
           inp.value = digit;
           if (digit && idx < 3) el.otpInputs[idx + 1].focus();
           const code = getOtpCode();
+          el.btnClearOtp.style.display = code.length > 0 ? 'inline-flex' : 'none';
           if (validCode(code)) fetchByCode(code);
         });
 
@@ -1577,9 +1657,26 @@
           if (digits) {
             e.preventDefault();
             setOtpCode(digits);
+            el.btnClearOtp.style.display = 'inline-flex';
             if (validCode(digits)) fetchByCode(digits);
           }
         });
+      });
+
+      el.btnClearOtp.addEventListener('click', () => {
+        fetchSeq++;
+        destroyRecvPeer();
+        setOtpCode('');
+        el.btnClearOtp.style.display = 'none';
+        state.recvCode = '';
+        state.recvFiles = [];
+        state.recvNote = '';
+        el.btnDownloadAll.style.display = 'none';
+        renderRecvNote();
+        el.recvFileList.style.display = 'flex';
+        el.recvFileList.innerHTML = '<div class="cd-empty">Shared docs and text will appear here when you enter a code.</div>';
+        el.recvStatus.textContent = 'Enter a 4-digit code to view shared text or download docs.';
+        el.otpInputs[0].focus();
       });
 
       function destroyRecvPeer() {
@@ -1598,10 +1695,10 @@
       function renderRecvNote() {
         if (state.recvNote) {
           el.recvNoteBox.style.display = 'flex';
-          el.recvNoteText.textContent = state.recvNote;
+          el.recvNoteText.value = state.recvNote;
         } else {
           el.recvNoteBox.style.display = 'none';
-          el.recvNoteText.textContent = '';
+          el.recvNoteText.value = '';
         }
       }
 
@@ -1609,10 +1706,13 @@
         if (!state.recvNote) return;
         try {
           await navigator.clipboard.writeText(state.recvNote);
-          showToast('Copied text!');
         } catch {
-          showToast('Could not copy');
+          el.recvNoteText.select();
+          document.execCommand('copy');
         }
+        el.btnCopyRecvNote.textContent = '✓ Copied!';
+        showToast('Copied text!');
+        setTimeout(() => { el.btnCopyRecvNote.textContent = '📋 Copy Text'; }, 1800);
       });
 
       el.btnDownloadRecvNote.addEventListener('click', () => {
@@ -1634,7 +1734,7 @@
         }
 
         el.recvFileList.style.display = 'flex';
-        const badgeText = state.recvSource === 'vault' ? 'Saved' : 'Live P2P';
+        const badgeText = state.recvSource === 'vault' ? 'Saved' : (state.recvSource === 'cloud' ? 'Live Cloud' : 'Live P2P');
         el.recvFileList.innerHTML = files.map((f, i) => `
           <div class="cd-file-item" data-recv-row="${i}">
             <div class="cd-file-info">
@@ -1678,6 +1778,18 @@
         const file = state.recvFiles[rowIdx];
         if (!file) throw new Error('File missing');
         if (file.buffer) return file.buffer;
+
+        if (file.url) {
+          const track = document.getElementById(`cdProgTrack-${rowIdx}`);
+          const fill = document.getElementById(`cdProgFill-${rowIdx}`);
+          if (track) track.style.display = 'block';
+          if (fill) fill.style.width = '40%';
+          const res = await fetch(file.url);
+          if (!res.ok) throw new Error('Cloud download failed');
+          const buf = await res.arrayBuffer();
+          if (fill) fill.style.width = '100%';
+          return buf;
+        }
 
         if (!state.recvConn || !state.recvConn.open) {
           throw new Error('Sender disconnected. Ask sender to keep their tab open.');
@@ -1788,11 +1900,29 @@
 
       let fetchSeq = 0;
 
+      function waitForPeerJs(timeoutMs) {
+        if (typeof window.Peer !== 'undefined') return Promise.resolve(true);
+        if (window.__peerJsFailed) return Promise.resolve(false);
+        return new Promise((resolve) => {
+          const onOk = () => { cleanup(); resolve(true); };
+          const onFail = () => { cleanup(); resolve(false); };
+          const t = setTimeout(() => { cleanup(); resolve(typeof window.Peer !== 'undefined'); }, timeoutMs);
+          function cleanup() {
+            clearTimeout(t);
+            window.removeEventListener('peerjs-ready', onOk);
+            window.removeEventListener('peerjs-failed', onFail);
+          }
+          window.addEventListener('peerjs-ready', onOk);
+          window.addEventListener('peerjs-failed', onFail);
+        });
+      }
+
       async function fetchByCode(code) {
         if (!validCode(code)) {
           showToast('Enter a valid 4-digit code');
           return;
         }
+        el.btnClearOtp.style.display = 'inline-flex';
         const mySeq = ++fetchSeq;
         destroyRecvPeer();
         state.recvCode = code;
@@ -1802,6 +1932,7 @@
         renderRecvNote();
         el.recvStatus.textContent = `Looking up code ${code}...`;
 
+        // 1. Local Browser Vault (instant on same browser)
         const localRoom = await getRoomFromVault(code);
         if (mySeq !== fetchSeq) return;
         if (localRoom && ((localRoom.files && localRoom.files.length) || localRoom.note)) {
@@ -1822,9 +1953,38 @@
           return;
         }
 
-        if (typeof window.Peer === 'undefined') {
-          el.recvStatus.textContent = `Code ${code} not found locally (offline).`;
-          renderRecvFiles();
+        // 2. Cloud Relay (works across devices even after sender closes tab)
+        el.recvFileList.style.display = 'flex';
+        el.recvFileList.innerHTML = '<div class="cd-empty">Fetching shared text &amp; docs...</div>';
+        try {
+          const cloudManifest = await fetchRoomFromCloud(code);
+          if (mySeq !== fetchSeq) return;
+          if (cloudManifest && ((cloudManifest.files && cloudManifest.files.length) || cloudManifest.note)) {
+            state.recvSource = 'cloud';
+            state.recvNote = cloudManifest.note || '';
+            state.recvFiles = (cloudManifest.files || []).map((f, idx) => ({
+              idx,
+              name: f.name,
+              size: f.size,
+              type: f.type,
+              url: f.url || ''
+            }));
+            const parts = [];
+            if (state.recvFiles.length) parts.push(`${state.recvFiles.length} doc(s)`);
+            if (state.recvNote) parts.push('text');
+            el.recvStatus.textContent = `Loaded ${parts.join(' & ')} for code ${code}.`;
+            renderRecvFiles();
+            if (state.recvNote && !state.recvFiles.length) autoCacheReceivedRoom();
+            if (!state.recvFiles.some((f) => !f.url)) return;
+          }
+        } catch {}
+
+        // 3. Live P2P fallback (for large >12MB files or offline PeerJS)
+        const peerOk = await waitForPeerJs(4000);
+        if (mySeq !== fetchSeq) return;
+        if (!peerOk || typeof window.Peer === 'undefined') {
+          el.recvStatus.textContent = `No share found for code ${code}.`;
+          el.recvFileList.innerHTML = '<div class="cd-empty">Code not found or expired.</div>';
           return;
         }
 
