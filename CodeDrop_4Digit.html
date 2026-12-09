@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>4-Digit Code File Drop — Upload &amp; Instant Download</title>
+  <script async src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" onload="window.__xlsxLoaded=true" onerror="window.__xlsxLoadFailed=true"></script>
   <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" onload="window.__peerJsReady=true;window.dispatchEvent(new Event('peerjs-ready'))" onerror="window.__peerJsFailed=true;window.dispatchEvent(new Event('peerjs-failed'))"></script>
   <style>
     :root {
@@ -43,7 +44,7 @@
     }
 
     .cd-shell {
-      max-width: 1120px;
+      max-width: 1180px;
       margin: 0 auto;
       padding: 16px;
       display: flex;
@@ -64,12 +65,7 @@
       box-shadow: var(--shadow);
     }
 
-    .cd-brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
+    .cd-brand { display: flex; align-items: center; gap: 12px; }
     .cd-brand-icon {
       width: 38px;
       height: 38px;
@@ -82,18 +78,10 @@
       font-size: 16px;
       flex-shrink: 0;
     }
+    .cd-title { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+    .cd-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 
-    .cd-title {
-      font-size: 16px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-
-    .cd-sub {
-      font-size: 12px;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
+    .cd-topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
     .cd-status-pill {
       display: inline-flex;
@@ -107,14 +95,7 @@
       background: var(--surface-alt);
       color: var(--text-muted);
     }
-
-    .cd-status-pill .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--text-muted);
-    }
-
+    .cd-status-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); }
     .cd-status-pill.online { background: var(--success-soft); color: #166534; border-color: #bbf7d0; }
     .cd-status-pill.online .dot { background: var(--success); }
     .cd-status-pill.connecting { background: var(--warn-soft); color: #92400e; border-color: #fde68a; }
@@ -148,12 +129,7 @@
       background: var(--surface-alt);
       border-bottom: 1px solid var(--border);
     }
-
-    .cd-card-head-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+    .cd-card-head-left { display: flex; align-items: center; gap: 8px; }
 
     .cd-badge {
       font-size: 11px;
@@ -163,23 +139,12 @@
       text-transform: uppercase;
       letter-spacing: 0.03em;
     }
-
     .cd-badge-send { background: #dbeafe; color: #1e40af; }
     .cd-badge-recv { background: #dcfce7; color: #166534; }
+    .cd-card-title { font-size: 14px; font-weight: 700; }
+    .cd-card-body { padding: 16px; display: flex; flex-direction: column; gap: 13px; }
 
-    .cd-card-title {
-      font-size: 14px;
-      font-weight: 700;
-    }
-
-    .cd-card-body {
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    /* Buttons */
+    /* Buttons & Inputs */
     .cd-btn {
       display: inline-flex;
       align-items: center;
@@ -197,7 +162,6 @@
       transition: background 0.14s, border-color 0.14s, transform 0.08s;
       white-space: nowrap;
     }
-
     .cd-btn:hover:not(:disabled) { background: var(--surface-alt); border-color: #94a3b8; }
     .cd-btn:active:not(:disabled) { transform: translateY(1px); }
     .cd-btn:disabled { opacity: 0.48; cursor: not-allowed; }
@@ -209,79 +173,7 @@
     .cd-btn-danger:hover:not(:disabled) { background: var(--danger-soft); border-color: #fca5a5; }
     .cd-btn-sm { padding: 5px 10px; font-size: 12px; }
 
-    /* Dropzone */
-    .cd-dropzone {
-      border: 2px dashed var(--border-strong);
-      border-radius: var(--radius);
-      background: var(--surface-alt);
-      padding: 26px 16px;
-      text-align: center;
-      cursor: pointer;
-      transition: border-color 0.15s, background 0.15s;
-    }
-
-    .cd-dropzone:hover,
-    .cd-dropzone.drag-over {
-      border-color: var(--primary);
-      background: var(--primary-soft);
-    }
-
-    .cd-dropzone-icon {
-      font-size: 28px;
-      margin-bottom: 6px;
-    }
-
-    .cd-dropzone-title {
-      font-size: 14px;
-      font-weight: 700;
-      margin-bottom: 4px;
-    }
-
-    .cd-dropzone-sub {
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    /* Custom / Generated Code Box */
-    .cd-code-panel {
-      background: linear-gradient(135deg, #eff6ff, #f8fafc);
-      border: 1px solid #bfdbfe;
-      border-radius: var(--radius);
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .cd-code-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    .cd-big-code {
-      font-family: var(--font-mono);
-      font-size: 32px;
-      font-weight: 800;
-      letter-spacing: 0.22em;
-      color: #1e3a8a;
-      background: #fff;
-      border: 1px solid #bfdbfe;
-      border-radius: 10px;
-      padding: 6px 14px;
-      user-select: all;
-    }
-
-    .cd-custom-code-wrap {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .cd-input {
+    .cd-input, .cd-textarea, .cd-select {
       padding: 7px 10px;
       font-size: 13px;
       font-family: inherit;
@@ -291,8 +183,89 @@
       color: var(--text);
       outline: none;
     }
+    .cd-input:focus, .cd-textarea:focus, .cd-select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    .cd-textarea { width: 100%; resize: vertical; min-height: 64px; font-family: var(--font-mono); font-size: 12px; }
 
-    .cd-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+    /* Dropzone */
+    .cd-dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface-alt);
+      padding: 22px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .cd-dropzone:hover, .cd-dropzone.drag-over { border-color: var(--primary); background: var(--primary-soft); }
+    .cd-dropzone-icon { font-size: 26px; margin-bottom: 4px; }
+    .cd-dropzone-title { font-size: 14px; font-weight: 700; margin-bottom: 3px; }
+    .cd-dropzone-sub { font-size: 12px; color: var(--text-muted); }
+
+    /* Quick Text Note Box */
+    .cd-note-box {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .cd-note-box-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    /* Active Share Box + QR */
+    .cd-code-panel {
+      background: linear-gradient(135deg, #eff6ff, #f8fafc);
+      border: 1px solid #bfdbfe;
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .cd-code-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .cd-big-code {
+      font-family: var(--font-mono);
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: 0.2em;
+      color: #1e3a8a;
+      background: #fff;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 6px 14px;
+      user-select: all;
+      display: inline-block;
+    }
+    .cd-qr-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      background: #fff;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 6px;
+    }
+    .cd-qr-box canvas { display: block; width: 92px; height: 92px; image-rendering: pixelated; }
+
+    .cd-custom-code-wrap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
     /* 4-Digit OTP Receiver Input */
     .cd-otp-wrap {
@@ -305,22 +278,11 @@
       border: 1px solid var(--border);
       border-radius: var(--radius);
     }
-
-    .cd-otp-label {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
-
-    .cd-otp-boxes {
-      display: flex;
-      gap: 10px;
-      justify-content: center;
-    }
-
+    .cd-otp-label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+    .cd-otp-boxes { display: flex; gap: 10px; justify-content: center; }
     .cd-otp-digit {
       width: 54px;
-      height: 62px;
+      height: 60px;
       text-align: center;
       font-family: var(--font-mono);
       font-size: 28px;
@@ -332,29 +294,35 @@
       outline: none;
       transition: border-color 0.15s, box-shadow 0.15s;
     }
+    .cd-otp-digit:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); }
+    .cd-otp-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; width: 100%; }
 
-    .cd-otp-digit:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
-    }
-
-    .cd-otp-actions {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      justify-content: center;
-      width: 100%;
-    }
-
-    /* File List */
-    .cd-file-list {
+    /* Received Note Card */
+    .cd-recv-note {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
       display: flex;
       flex-direction: column;
       gap: 8px;
-      max-height: 320px;
-      overflow-y: auto;
+    }
+    .cd-recv-note pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      background: #fff;
+      border: 1px solid #fef3c7;
+      border-radius: 6px;
+      padding: 8px;
+      max-height: 150px;
+      overflow: auto;
     }
 
+    /* File List */
+    .cd-file-list { display: flex; flex-direction: column; gap: 8px; max-height: 290px; overflow-y: auto; }
     .cd-file-item {
       display: flex;
       align-items: center;
@@ -365,52 +333,15 @@
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
     }
-
-    .cd-file-info {
-      min-width: 0;
-      flex: 1;
-    }
-
-    .cd-file-name {
-      font-size: 13px;
-      font-weight: 600;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .cd-file-meta {
-      font-size: 11.5px;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-
-    .cd-file-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
-    .cd-progress-track {
-      height: 5px;
-      width: 100%;
-      background: #e2e8f0;
-      border-radius: 99px;
-      overflow: hidden;
-      margin-top: 6px;
-    }
-
-    .cd-progress-fill {
-      height: 100%;
-      width: 0%;
-      background: var(--primary);
-      transition: width 0.12s linear;
-    }
-
+    .cd-file-info { min-width: 0; flex: 1; }
+    .cd-file-name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cd-file-meta { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+    .cd-file-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .cd-progress-track { height: 5px; width: 100%; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin-top: 6px; }
+    .cd-progress-fill { height: 100%; width: 0%; background: var(--primary); transition: width 0.12s linear; }
     .cd-empty {
       text-align: center;
-      padding: 20px 12px;
+      padding: 18px 12px;
       color: var(--text-muted);
       font-size: 12.5px;
       background: var(--surface-alt);
@@ -418,20 +349,9 @@
       border-radius: var(--radius-sm);
     }
 
-    .cd-recent-wrap {
-      border-top: 1px solid var(--border);
-      padding-top: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .cd-recent-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
+    /* Vault & Chips */
+    .cd-recent-wrap { border-top: 1px solid var(--border); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .cd-recent-chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .cd-chip {
       display: inline-flex;
       align-items: center;
@@ -443,7 +363,6 @@
       font-size: 12px;
       cursor: pointer;
     }
-
     .cd-chip:hover { border-color: var(--primary); background: var(--primary-soft); }
     .cd-chip code { font-family: var(--font-mono); font-weight: 700; color: var(--primary); }
 
@@ -456,6 +375,84 @@
       border-radius: var(--radius-sm);
       padding: 9px 11px;
     }
+
+    /* Diff Modal */
+    .cd-modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      z-index: 95;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .cd-modal-backdrop.visible { display: flex; }
+    .cd-modal-card {
+      background: #fff;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      max-width: 960px;
+      width: 100%;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.22);
+      overflow: hidden;
+    }
+    .cd-modal-head {
+      padding: 14px 18px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .cd-modal-body {
+      padding: 16px 18px;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .cd-diff-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .cd-diff-box {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .cd-diff-table-wrap {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: auto;
+      max-height: 360px;
+    }
+    .cd-diff-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .cd-diff-table th, .cd-diff-table td {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+    .cd-diff-table th { background: #f1f5f9; position: sticky; top: 0; font-weight: 700; }
+    .cd-diff-added { background: #dcfce7; }
+    .cd-diff-removed { background: #fee2e2; }
+    .cd-diff-changed { background: #fef3c7; }
+    .cd-diff-cell-changed { background: #fde68a; font-weight: 700; }
 
     .cd-toast {
       position: fixed;
@@ -472,13 +469,12 @@
       pointer-events: none;
       transform: translateY(8px);
       transition: all 0.18s ease;
-      z-index: 80;
+      z-index: 100;
     }
-
     .cd-toast.show { opacity: 1; transform: translateY(0); }
 
     @media (max-width: 860px) {
-      .cd-grid { grid-template-columns: 1fr; }
+      .cd-grid, .cd-diff-inputs { grid-template-columns: 1fr; }
       .cd-otp-digit { width: 48px; height: 56px; font-size: 24px; }
     }
   </style>
@@ -489,18 +485,21 @@
       <div class="cd-brand">
         <div class="cd-brand-icon" aria-hidden="true">4D</div>
         <div>
-          <div class="cd-title">4-Digit Code File Drop</div>
-          <div class="cd-sub">Upload files → get a 4-digit code → enter code anywhere to download</div>
+          <div class="cd-title">4-Digit Code File &amp; Note Drop</div>
+          <div class="cd-sub">Upload files or paste a quick note → QR &amp; 4-digit code → download or compare anywhere</div>
         </div>
       </div>
-      <div id="cdNetPill" class="cd-status-pill connecting" role="status" aria-live="polite">
-        <span class="dot"></span>
-        <span id="cdNetLabel">Connecting Live P2P...</span>
+      <div class="cd-topbar-right">
+        <button id="cdBtnOpenDiff" class="cd-btn cd-btn-sm" title="Compare two Excel/CSV/TXT sheets">🔍 Compare Sheets (Diff)</button>
+        <div id="cdNetPill" class="cd-status-pill connecting" role="status" aria-live="polite">
+          <span class="dot"></span>
+          <span id="cdNetLabel">Connecting Live P2P...</span>
+        </div>
       </div>
     </header>
 
     <main class="cd-grid">
-      <!-- LEFT: UPLOAD & GENERATE 4-DIGIT CODE -->
+      <!-- LEFT: UPLOAD, QUICK NOTE & GENERATE 4-DIGIT CODE -->
       <section class="cd-card" aria-label="Upload files and generate 4-digit code">
         <div class="cd-card-head">
           <div class="cd-card-head-left">
@@ -518,6 +517,14 @@
             <input id="cdFileInput" type="file" multiple hidden />
           </div>
 
+          <div class="cd-note-box">
+            <div class="cd-note-box-head">
+              <span>📝 Quick Text / Clipboard Note (Optional)</span>
+              <button id="cdBtnAttachNote" class="cd-btn cd-btn-sm cd-btn-primary">Attach Note to Code</button>
+            </div>
+            <textarea id="cdQuickNoteInput" class="cd-textarea" placeholder="Paste IFSC, OTP note, link, or text to share with the 4-digit code..."></textarea>
+          </div>
+
           <div class="cd-custom-code-wrap">
             <label for="cdCustomCode" style="font-size:12px;font-weight:600;color:var(--text-muted);">Code:</label>
             <input id="cdCustomCode" class="cd-input" type="text" inputmode="numeric" maxlength="4" placeholder="Auto 4-digit" style="width:110px;font-family:var(--font-mono);text-align:center;font-weight:700;" />
@@ -527,24 +534,30 @@
 
           <div id="cdActiveShareBox" class="cd-code-panel" style="display:none;">
             <div class="cd-code-row">
-              <div>
-                <div style="font-size:11.5px;font-weight:700;color:#1e40af;text-transform:uppercase;">Your 4-Digit Share Code</div>
-                <div id="cdGeneratedCode" class="cd-big-code">----</div>
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <div>
+                  <div style="font-size:11.5px;font-weight:700;color:#1e40af;text-transform:uppercase;">Your 4-Digit Share Code</div>
+                  <div id="cdGeneratedCode" class="cd-big-code">----</div>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button id="cdBtnCopyCode" class="cd-btn cd-btn-sm cd-btn-primary">📋 Copy Code</button>
+                  <button id="cdBtnCopyLink" class="cd-btn cd-btn-sm">🔗 Copy Link</button>
+                </div>
               </div>
-              <div style="display:flex;flex-direction:column;gap:6px;">
-                <button id="cdBtnCopyCode" class="cd-btn cd-btn-sm cd-btn-primary">📋 Copy Code</button>
-                <button id="cdBtnCopyLink" class="cd-btn cd-btn-sm">🔗 Copy Direct Link</button>
+              <div class="cd-qr-box" title="Scan with phone camera to open & download">
+                <canvas id="cdQrCanvas" width="120" height="120"></canvas>
+                <button id="cdBtnSaveQr" class="cd-btn cd-btn-sm" style="padding:2px 6px;font-size:11px;">⬇ Save QR</button>
               </div>
             </div>
-            <div id="cdShareMeta" style="font-size:12px;color:#1e3a8a;font-weight:500;">Waiting for files...</div>
+            <div id="cdShareMeta" style="font-size:12px;color:#1e3a8a;font-weight:500;">Waiting for files or note...</div>
           </div>
 
           <div id="cdSendFileList" class="cd-file-list">
-            <div class="cd-empty">No files added yet. Upload files above to generate a 4-digit download code.</div>
+            <div class="cd-empty">No files added yet. Upload files or attach a note above to generate a 4-digit code.</div>
           </div>
 
           <div class="cd-note">
-            <strong>How live sharing works:</strong> Files are saved to your <strong>Local Browser Vault</strong> (instant offline/refresh access) AND shared via <strong>encrypted Live P2P (WebRTC)</strong> across devices on GitHub Pages. Keep this tab open while another device downloads.
+            <strong>How live sharing works:</strong> Items are saved to your <strong>Local Browser Vault</strong> (auto-saved) AND shared via <strong>encrypted Live P2P (WebRTC)</strong> across devices. Scan the QR code or keep this tab open while another device downloads.
           </div>
         </div>
       </section>
@@ -561,7 +574,7 @@
 
         <div class="cd-card-body">
           <div class="cd-otp-wrap">
-            <div class="cd-otp-label">Type or paste the 4-digit code to fetch files</div>
+            <div class="cd-otp-label">Type or paste the 4-digit code to fetch files &amp; notes</div>
             <div id="cdOtpBoxes" class="cd-otp-boxes">
               <input class="cd-otp-digit" type="text" inputmode="numeric" maxlength="1" aria-label="Code digit 1" />
               <input class="cd-otp-digit" type="text" inputmode="numeric" maxlength="1" aria-label="Code digit 2" />
@@ -569,10 +582,21 @@
               <input class="cd-otp-digit" type="text" inputmode="numeric" maxlength="1" aria-label="Code digit 4" />
             </div>
             <div class="cd-otp-actions">
-              <button id="cdBtnFetchCode" class="cd-btn cd-btn-primary">🔍 Find &amp; Load Files</button>
+              <button id="cdBtnFetchCode" class="cd-btn cd-btn-primary">🔍 Find &amp; Load</button>
               <button id="cdBtnClearCode" class="cd-btn">Clear</button>
             </div>
-            <div id="cdRecvStatus" style="font-size:12px;color:var(--text-muted);text-align:center;">Enter a 4-digit code (e.g. 4829) to download files.</div>
+            <div id="cdRecvStatus" style="font-size:12px;color:var(--text-muted);text-align:center;">Enter a 4-digit code (e.g. 4829) to download files or view shared notes.</div>
+          </div>
+
+          <div id="cdRecvNoteBox" class="cd-recv-note" style="display:none;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <span style="font-size:12px;font-weight:700;color:#92400e;">📝 Shared Note</span>
+              <div style="display:flex;gap:6px;">
+                <button id="cdBtnCopyRecvNote" class="cd-btn cd-btn-sm">📋 Copy</button>
+                <button id="cdBtnDownloadRecvNote" class="cd-btn cd-btn-sm">⬇ .txt</button>
+              </div>
+            </div>
+            <pre id="cdRecvNoteText"></pre>
           </div>
 
           <div id="cdRecvFileList" class="cd-file-list">
@@ -580,9 +604,16 @@
           </div>
 
           <div class="cd-recent-wrap">
-            <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">
               <span style="font-size:12px;font-weight:700;color:var(--text-muted);">Saved in This Browser (Local Vault)</span>
-              <button id="cdBtnRefreshVault" class="cd-btn cd-btn-sm">↻ Refresh</button>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <select id="cdExpirySelect" class="cd-select" style="padding:3px 6px;font-size:11.5px;" title="Auto-expiry for saved vault items">
+                  <option value="24h">Auto-expire: 24h</option>
+                  <option value="keep">Keep until cleared</option>
+                </select>
+                <button id="cdBtnCleanVault" class="cd-btn cd-btn-sm" title="Remove expired or old items">🧹 Clear Old</button>
+                <button id="cdBtnRefreshVault" class="cd-btn cd-btn-sm">↻</button>
+              </div>
             </div>
             <div id="cdRecentChips" class="cd-recent-chips">
               <span style="font-size:12px;color:var(--text-muted);">No saved codes yet.</span>
@@ -591,6 +622,65 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- COMPARE TWO SHEETS (DIFF CHECKER) MODAL -->
+  <div id="cdDiffModal" class="cd-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cdDiffTitle">
+    <div class="cd-modal-card">
+      <div class="cd-modal-head">
+        <div>
+          <div id="cdDiffTitle" style="font-size:15px;font-weight:700;">🔍 Compare Two Sheets (Diff Checker)</div>
+          <div style="font-size:12px;color:var(--text-muted);">Spot added, removed, and changed rows between two Excel / CSV / TXT files</div>
+        </div>
+        <button id="cdBtnCloseDiff" class="cd-btn cd-btn-sm">✕ Close</button>
+      </div>
+      <div class="cd-modal-body">
+        <div class="cd-diff-inputs">
+          <div class="cd-diff-box">
+            <div style="font-size:12.5px;font-weight:700;">Sheet A (Old / Baseline)</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button id="cdDiffPickA" class="cd-btn cd-btn-sm">📂 Choose File</button>
+              <button id="cdDiffUseActiveA" class="cd-btn cd-btn-sm" style="display:none;">📊 Use Live Excel</button>
+              <input id="cdDiffInputA" type="file" accept=".xlsx,.xls,.xlsm,.csv,.txt" hidden />
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input id="cdDiffCodeA" class="cd-input" type="text" inputmode="numeric" maxlength="4" placeholder="Or 4-digit code" style="width:130px;font-size:12px;" />
+              <button id="cdDiffLoadCodeA" class="cd-btn cd-btn-sm">Load Code</button>
+            </div>
+            <div id="cdDiffStatusA" style="font-size:11.5px;color:var(--text-muted);">No sheet loaded</div>
+          </div>
+
+          <div class="cd-diff-box">
+            <div style="font-size:12.5px;font-weight:700;">Sheet B (New / Updated)</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button id="cdDiffPickB" class="cd-btn cd-btn-sm">📂 Choose File</button>
+              <input id="cdDiffInputB" type="file" accept=".xlsx,.xls,.xlsm,.csv,.txt" hidden />
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input id="cdDiffCodeB" class="cd-input" type="text" inputmode="numeric" maxlength="4" placeholder="Or 4-digit code" style="width:130px;font-size:12px;" />
+              <button id="cdDiffLoadCodeB" class="cd-btn cd-btn-sm">Load Code</button>
+            </div>
+            <div id="cdDiffStatusB" style="font-size:11.5px;color:var(--text-muted);">No sheet loaded</div>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <button id="cdBtnRunDiff" class="cd-btn cd-btn-primary">⚡ Compare Sheets</button>
+            <button id="cdBtnExportDiff" class="cd-btn cd-btn-success" disabled>⬇ Export Diff (.csv)</button>
+            <label style="font-size:12px;color:var(--text-muted);display:inline-flex;align-items:center;gap:4px;">
+              TXT Sep:
+              <input id="cdDiffSep" class="cd-input" type="text" value="#~#" style="width:62px;padding:4px 6px;font-family:var(--font-mono);font-size:12px;text-align:center;" />
+            </label>
+          </div>
+          <div id="cdDiffSummary" style="font-size:12px;font-weight:600;color:var(--text-muted);">Load both sheets and click Compare.</div>
+        </div>
+
+        <div id="cdDiffTableWrap" class="cd-diff-table-wrap">
+          <div class="cd-empty">Comparison results will appear here.</div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <div id="cdToast" class="cd-toast" role="status" aria-live="polite"></div>
@@ -606,6 +696,8 @@
       const CHUNK_SIZE = 64 * 1024;
       const DB_NAME = 'CodeDropVaultDB_v1';
       const DB_STORE = 'rooms';
+      const EXPIRY_PREF_KEY = 'codedrop_expiry_mode';
+      const MS_24H = 24 * 60 * 60 * 1000;
       const enc = new TextEncoder();
 
       function escapeHtml(str) {
@@ -622,6 +714,17 @@
         const units = ['B', 'KB', 'MB', 'GB'];
         const i = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
         return (bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 1) + ' ' + units[i];
+      }
+
+      function formatAge(ts) {
+        if (!ts) return '';
+        const diff = Math.max(0, Date.now() - ts);
+        const mins = Math.floor(diff / 60000);
+        if (mins < 1) return 'now';
+        if (mins < 60) return mins + 'm';
+        const hrs = Math.floor(mins / 60);
+        if (hrs < 24) return hrs + 'h';
+        return Math.floor(hrs / 24) + 'd';
       }
 
       function random4Digit() {
@@ -715,7 +818,310 @@
       }
 
       /* =========================================================
-       * 2. INDEXEDDB + MEMORY FALLBACK VAULT
+       * 2. PURE-JS OFFLINE QR CODE ENCODER (ISO 18004, ECC-L, V1-10)
+       * ========================================================= */
+      const QrGen = (() => {
+        const EXP = new Uint8Array(512);
+        const LOG = new Uint8Array(256);
+        let x = 1;
+        for (let i = 0; i < 255; i++) {
+          EXP[i] = x;
+          LOG[x] = i;
+          x <<= 1;
+          if (x & 0x100) x ^= 0x11d;
+        }
+        for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+
+        function gfMul(a, b) {
+          if (a === 0 || b === 0) return 0;
+          return EXP[LOG[a] + LOG[b]];
+        }
+
+        function rsGenPoly(deg) {
+          let p = [1];
+          for (let i = 0; i < deg; i++) {
+            const next = new Array(p.length + 1).fill(0);
+            for (let j = 0; j < p.length; j++) {
+              next[j] ^= p[j];
+              next[j + 1] ^= gfMul(p[j], EXP[i]);
+            }
+            p = next;
+          }
+          return p;
+        }
+
+        function rsEncode(data, ecLen) {
+          const gen = rsGenPoly(ecLen);
+          const res = new Uint8Array(data.length + ecLen);
+          res.set(data);
+          for (let i = 0; i < data.length; i++) {
+            const coef = res[i];
+            if (coef !== 0) {
+              for (let j = 0; j < gen.length; j++) {
+                res[i + j] ^= gfMul(gen[j], coef);
+              }
+            }
+          }
+          return res.slice(data.length);
+        }
+
+        // Level L spec for versions 1..10: [totalCodewords, ecPerBlock, g1Blocks, g1Data, g2Blocks, g2Data]
+        const SPEC_L = [
+          null,
+          [26, 7, 1, 19, 0, 0],
+          [44, 10, 1, 34, 0, 0],
+          [70, 15, 1, 55, 0, 0],
+          [100, 20, 1, 80, 0, 0],
+          [134, 26, 1, 108, 0, 0],
+          [172, 18, 2, 68, 0, 0],
+          [196, 20, 2, 78, 0, 0],
+          [242, 24, 2, 97, 0, 0],
+          [292, 30, 2, 116, 0, 0],
+          [346, 18, 2, 68, 2, 69]
+        ];
+        const ALIGN_POS = [
+          null, [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34],
+          [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]
+        ];
+
+        function chooseVersion(byteLen) {
+          for (let v = 1; v <= 10; v++) {
+            const s = SPEC_L[v];
+            const dataCap = s[2] * s[3] + s[4] * s[5];
+            const hdrBits = 4 + (v >= 10 ? 16 : 8);
+            if (hdrBits + byteLen * 8 <= dataCap * 8) return v;
+          }
+          return 10;
+        }
+
+        function encodeBytesToCodewords(bytes, v) {
+          const s = SPEC_L[v];
+          const dataCap = s[2] * s[3] + s[4] * s[5];
+          const bits = [];
+          const pushBits = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+          pushBits(0b0100, 4); // Byte mode
+          pushBits(bytes.length, v >= 10 ? 16 : 8);
+          for (let i = 0; i < bytes.length; i++) pushBits(bytes[i], 8);
+          for (let i = 0; i < 4 && bits.length < dataCap * 8; i++) bits.push(0);
+          while (bits.length % 8 !== 0) bits.push(0);
+          const cw = [];
+          for (let i = 0; i < bits.length; i += 8) {
+            let b = 0;
+            for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
+            cw.push(b);
+          }
+          const pads = [0xec, 0x11];
+          let pi = 0;
+          while (cw.length < dataCap) cw.push(pads[pi++ & 1]);
+
+          // Split into blocks & interleave
+          const blocks = [];
+          let off = 0;
+          for (let i = 0; i < s[2]; i++) { blocks.push(cw.slice(off, off + s[3])); off += s[3]; }
+          for (let i = 0; i < s[4]; i++) { blocks.push(cw.slice(off, off + s[5])); off += s[5]; }
+          const ecBlocks = blocks.map((b) => rsEncode(new Uint8Array(b), s[1]));
+
+          const out = [];
+          const maxD = Math.max(s[3], s[5]);
+          for (let i = 0; i < maxD; i++) blocks.forEach((b) => { if (i < b.length) out.push(b[i]); });
+          for (let i = 0; i < s[1]; i++) ecBlocks.forEach((e) => out.push(e[i]));
+          return out;
+        }
+
+        function buildMatrix(text) {
+          const bytes = enc.encode(text);
+          const v = chooseVersion(bytes.length);
+          const size = v * 4 + 17;
+          const mod = Array.from({ length: size }, () => new Int8Array(size)); // 0=empty, 1=white, 2=black
+          const fixed = Array.from({ length: size }, () => new Uint8Array(size));
+
+          const setF = (r, c, dark) => {
+            if (r < 0 || c < 0 || r >= size || c >= size) return;
+            mod[r][c] = dark ? 2 : 1;
+            fixed[r][c] = 1;
+          };
+
+          const drawFinder = (r0, c0) => {
+            for (let dr = -1; dr <= 7; dr++) {
+              for (let dc = -1; dc <= 7; dc++) {
+                const rr = r0 + dr, cc = c0 + dc;
+                if (rr < 0 || cc < 0 || rr >= size || cc >= size) continue;
+                const inBox = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+                const dark = inBox && (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+                setF(rr, cc, dark);
+              }
+            }
+          };
+
+          drawFinder(0, 0);
+          drawFinder(0, size - 7);
+          drawFinder(size - 7, 0);
+
+          const ap = ALIGN_POS[v];
+          for (const ar of ap) {
+            for (const ac of ap) {
+              if (fixed[ar][ac]) continue;
+              for (let dr = -2; dr <= 2; dr++) {
+                for (let dc = -2; dc <= 2; dc++) {
+                  const dark = Math.abs(dr) === 2 || Math.abs(dc) === 2 || (dr === 0 && dc === 0);
+                  setF(ar + dr, ac + dc, dark);
+                }
+              }
+            }
+          }
+
+          for (let i = 8; i < size - 8; i++) {
+            if (!fixed[6][i]) setF(6, i, i % 2 === 0);
+            if (!fixed[i][6]) setF(i, 6, i % 2 === 0);
+          }
+          setF(size - 8, 8, true);
+
+          // Reserve format areas
+          for (let i = 0; i < 9; i++) {
+            if (!fixed[8][i]) fixed[8][i] = 1;
+            if (!fixed[i][8]) fixed[i][8] = 1;
+          }
+          for (let i = size - 8; i < size; i++) {
+            if (!fixed[8][i]) fixed[8][i] = 1;
+            if (!fixed[i][8]) fixed[i][8] = 1;
+          }
+          if (v >= 7) {
+            for (let r = 0; r < 6; r++) for (let c = size - 11; c < size - 8; c++) fixed[r][c] = 1;
+            for (let r = size - 11; r < size - 8; r++) for (let c = 0; c < 6; c++) fixed[r][c] = 1;
+          }
+
+          // Place data bits
+          const codewords = encodeBytesToCodewords(bytes, v);
+          const bitList = [];
+          codewords.forEach((cw) => { for (let b = 7; b >= 0; b--) bitList.push((cw >>> b) & 1); });
+          let bi = 0;
+          let dir = -1;
+          for (let col = size - 1; col > 0; col -= 2) {
+            if (col === 6) col--;
+            for (let step = 0; step < size; step++) {
+              const row = dir === -1 ? (size - 1 - step) : step;
+              for (let dc = 0; dc < 2; dc++) {
+                const cc = col - dc;
+                if (!fixed[row][cc]) {
+                  const bit = bi < bitList.length ? bitList[bi++] : 0;
+                  mod[row][cc] = bit ? 2 : 1;
+                }
+              }
+            }
+            dir = -dir;
+          }
+
+          // Evaluate all 8 masks & pick lowest penalty
+          const maskConds = [
+            (r, c) => (r + c) % 2 === 0,
+            (r, c) => r % 2 === 0,
+            (r, c) => c % 3 === 0,
+            (r, c) => (r + c) % 3 === 0,
+            (r, c) => (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0,
+            (r, c) => ((r * c) % 2 + (r * c) % 3) === 0,
+            (r, c) => (((r * c) % 2 + (r * c) % 3) % 2) === 0,
+            (r, c) => (((r + c) % 2 + (r * c) % 3) % 2) === 0
+          ];
+
+          function computeFormatBits(maskId) {
+            const data = (0b01 << 3) | maskId; // ECC L = 01
+            let d = data << 10;
+            const poly = 0x537;
+            for (let i = 14; i >= 10; i--) {
+              if ((d >>> i) & 1) d ^= (poly << (i - 10));
+            }
+            return ((data << 10) | d) ^ 0x5412;
+          }
+
+          function applyFormatAndVersion(grid, maskId) {
+            const fmt = computeFormatBits(maskId);
+            const fCoords1 = [[8, 0], [8, 1], [8, 2], [8, 3], [8, 4], [8, 5], [8, 7], [8, 8], [7, 8], [5, 8], [4, 8], [3, 8], [2, 8], [1, 8], [0, 8]];
+            const fCoords2 = [[size - 1, 8], [size - 2, 8], [size - 3, 8], [size - 4, 8], [size - 5, 8], [size - 6, 8], [size - 7, 8], [8, size - 8], [8, size - 7], [8, size - 6], [8, size - 5], [8, size - 4], [8, size - 3], [8, size - 2], [8, size - 1]];
+            for (let i = 0; i < 15; i++) {
+              const bit = ((fmt >>> (14 - i)) & 1) === 1;
+              grid[fCoords1[i][0]][fCoords1[i][1]] = bit ? 1 : 0;
+              grid[fCoords2[i][0]][fCoords2[i][1]] = bit ? 1 : 0;
+            }
+            if (v >= 7) {
+              let vd = v << 12;
+              const vp = 0x1f25;
+              for (let i = 17; i >= 12; i--) {
+                if ((vd >>> i) & 1) vd ^= (vp << (i - 12));
+              }
+              const vBits = (v << 12) | vd;
+              for (let i = 0; i < 18; i++) {
+                const bit = ((vBits >>> i) & 1) === 1 ? 1 : 0;
+                const a = Math.floor(i / 3), b = size - 11 + (i % 3);
+                grid[a][b] = bit;
+                grid[b][a] = bit;
+              }
+            }
+          }
+
+          function scoreGrid(g) {
+            let pen = 0;
+            for (let r = 0; r < size; r++) {
+              let runR = 1, runC = 1;
+              for (let c = 1; c < size; c++) {
+                if (g[r][c] === g[r][c - 1]) runR++;
+                else { if (runR >= 5) pen += 3 + (runR - 5); runR = 1; }
+                if (g[c][r] === g[c - 1][r]) runC++;
+                else { if (runC >= 5) pen += 3 + (runC - 5); runC = 1; }
+              }
+              if (runR >= 5) pen += 3 + (runR - 5);
+              if (runC >= 5) pen += 3 + (runC - 5);
+            }
+            for (let r = 0; r < size - 1; r++) {
+              for (let c = 0; c < size - 1; c++) {
+                const s = g[r][c] + g[r][c + 1] + g[r + 1][c] + g[r + 1][c + 1];
+                if (s === 0 || s === 4) pen += 3;
+              }
+            }
+            return pen;
+          }
+
+          let bestGrid = null, bestScore = Infinity;
+          for (let m = 0; m < 8; m++) {
+            const g = Array.from({ length: size }, (_, r) => {
+              const row = new Uint8Array(size);
+              for (let c = 0; c < size; c++) {
+                const dark = mod[r][c] === 2;
+                row[c] = (!fixed[r][c] && maskConds[m](r, c)) ? (dark ? 0 : 1) : (dark ? 1 : 0);
+              }
+              return row;
+            });
+            applyFormatAndVersion(g, m);
+            const sc = scoreGrid(g);
+            if (sc < bestScore) { bestScore = sc; bestGrid = g; }
+          }
+          return bestGrid;
+        }
+
+        function drawToCanvas(canvas, text) {
+          if (!canvas) return;
+          const g = buildMatrix(text);
+          const size = g.length;
+          const quiet = 4;
+          const scale = Math.max(3, Math.floor(140 / (size + quiet * 2)));
+          const px = (size + quiet * 2) * scale;
+          canvas.width = px;
+          canvas.height = px;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, px, px);
+          ctx.fillStyle = '#0f172a';
+          for (let r = 0; r < size; r++) {
+            for (let c = 0; c < size; c++) {
+              if (g[r][c]) ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+            }
+          }
+        }
+
+        return { drawToCanvas };
+      })();
+
+      /* =========================================================
+       * 3. INDEXEDDB + MEMORY FALLBACK VAULT WITH EXPIRY
        * ========================================================= */
       const memoryVault = new Map();
 
@@ -745,9 +1151,7 @@
             tx.onerror = () => reject(tx.error);
           });
           db.close();
-        } catch {
-          // Memory fallback already saved
-        }
+        } catch {}
       }
 
       async function getRoomFromVault(code) {
@@ -779,9 +1183,7 @@
           });
           db.close();
           all.forEach((r) => byCode.set(r.code, r));
-        } catch {
-          // Ignore
-        }
+        } catch {}
         return Array.from(byCode.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       }
 
@@ -796,25 +1198,40 @@
             tx.onerror = () => reject(tx.error);
           });
           db.close();
-        } catch {
-          // Ignore
+        } catch {}
+      }
+
+      async function purgeExpiredRooms(maxAgeMs) {
+        const rooms = await listVaultRooms();
+        const now = Date.now();
+        let removed = 0;
+        for (const r of rooms) {
+          if (now - (r.createdAt || 0) > maxAgeMs) {
+            await deleteRoomFromVault(r.code);
+            removed++;
+          }
         }
+        return removed;
       }
 
       /* =========================================================
-       * 3. DOM & STATE
+       * 4. DOM & STATE
        * ========================================================= */
       const el = {
         netPill: document.getElementById('cdNetPill'),
         netLabel: document.getElementById('cdNetLabel'),
         dropzone: document.getElementById('cdDropzone'),
         fileInput: document.getElementById('cdFileInput'),
+        quickNoteInput: document.getElementById('cdQuickNoteInput'),
+        btnAttachNote: document.getElementById('cdBtnAttachNote'),
         customCode: document.getElementById('cdCustomCode'),
         btnNewCode: document.getElementById('cdBtnNewCode'),
         btnApplyCode: document.getElementById('cdBtnApplyCode'),
         btnClearShare: document.getElementById('cdBtnClearShare'),
         activeShareBox: document.getElementById('cdActiveShareBox'),
         generatedCode: document.getElementById('cdGeneratedCode'),
+        qrCanvas: document.getElementById('cdQrCanvas'),
+        btnSaveQr: document.getElementById('cdBtnSaveQr'),
         btnCopyCode: document.getElementById('cdBtnCopyCode'),
         btnCopyLink: document.getElementById('cdBtnCopyLink'),
         shareMeta: document.getElementById('cdShareMeta'),
@@ -823,10 +1240,35 @@
         btnFetchCode: document.getElementById('cdBtnFetchCode'),
         btnClearCode: document.getElementById('cdBtnClearCode'),
         recvStatus: document.getElementById('cdRecvStatus'),
+        recvNoteBox: document.getElementById('cdRecvNoteBox'),
+        recvNoteText: document.getElementById('cdRecvNoteText'),
+        btnCopyRecvNote: document.getElementById('cdBtnCopyRecvNote'),
+        btnDownloadRecvNote: document.getElementById('cdBtnDownloadRecvNote'),
         recvFileList: document.getElementById('cdRecvFileList'),
         btnDownloadAll: document.getElementById('cdBtnDownloadAll'),
+        expirySelect: document.getElementById('cdExpirySelect'),
+        btnCleanVault: document.getElementById('cdBtnCleanVault'),
         recentChips: document.getElementById('cdRecentChips'),
         btnRefreshVault: document.getElementById('cdBtnRefreshVault'),
+        btnOpenDiff: document.getElementById('cdBtnOpenDiff'),
+        diffModal: document.getElementById('cdDiffModal'),
+        btnCloseDiff: document.getElementById('cdBtnCloseDiff'),
+        diffPickA: document.getElementById('cdDiffPickA'),
+        diffUseActiveA: document.getElementById('cdDiffUseActiveA'),
+        diffInputA: document.getElementById('cdDiffInputA'),
+        diffCodeA: document.getElementById('cdDiffCodeA'),
+        diffLoadCodeA: document.getElementById('cdDiffLoadCodeA'),
+        diffStatusA: document.getElementById('cdDiffStatusA'),
+        diffPickB: document.getElementById('cdDiffPickB'),
+        diffInputB: document.getElementById('cdDiffInputB'),
+        diffCodeB: document.getElementById('cdDiffCodeB'),
+        diffLoadCodeB: document.getElementById('cdDiffLoadCodeB'),
+        diffStatusB: document.getElementById('cdDiffStatusB'),
+        btnRunDiff: document.getElementById('cdBtnRunDiff'),
+        btnExportDiff: document.getElementById('cdBtnExportDiff'),
+        diffSep: document.getElementById('cdDiffSep'),
+        diffSummary: document.getElementById('cdDiffSummary'),
+        diffTableWrap: document.getElementById('cdDiffTableWrap'),
         toast: document.getElementById('cdToast')
       };
 
@@ -834,15 +1276,20 @@
 
       const state = {
         sendCode: '',
-        sendFiles: [], // { name, size, type, lastModified, buffer }
+        sendFiles: [],
+        sendNote: '',
         sendDownloads: 0,
         senderPeer: null,
         recvPeer: null,
         recvConn: null,
         recvCode: '',
-        recvSource: '', // 'vault' | 'p2p'
-        recvFiles: [], // { idx, name, size, type, buffer? }
-        pendingDownloads: new Map() // idx -> { resolve, reject, chunks, received, totalChunks, size, type, name }
+        recvSource: '',
+        recvNote: '',
+        recvFiles: [],
+        pendingDownloads: new Map(),
+        diffA: null,
+        diffB: null,
+        diffRows: []
       };
 
       let toastTimer = null;
@@ -873,14 +1320,14 @@
 
       window.addEventListener('peerjs-ready', () => {
         updateNetIndicator();
-        if (state.sendFiles.length && state.sendCode && (!state.senderPeer || state.senderPeer.destroyed)) {
+        if ((state.sendFiles.length || state.sendNote) && state.sendCode && (!state.senderPeer || state.senderPeer.destroyed)) {
           startSenderPeer(state.sendCode, false);
         }
       });
       window.addEventListener('peerjs-failed', updateNetIndicator);
 
       /* =========================================================
-       * 4. SENDER: UPLOAD, CODE GENERATION & PEERJS HOSTING
+       * 5. SENDER: UPLOAD, NOTE, QR, CODE GENERATION & PEERJS
        * ========================================================= */
       function destroySenderPeer() {
         if (state.senderPeer) {
@@ -905,7 +1352,6 @@
           const start = seq * CHUNK_SIZE;
           const end = Math.min(buf.byteLength, start + CHUNK_SIZE);
           const slice = buf.slice(start, end);
-
           if (conn.dataChannel && conn.dataChannel.bufferedAmount > 4 * 1024 * 1024) {
             await new Promise((r) => setTimeout(r, 25));
           }
@@ -943,6 +1389,7 @@
             conn.send({
               kind: 'manifest',
               code: state.sendCode,
+              note: state.sendNote || '',
               createdAt: Date.now(),
               files: state.sendFiles.map((f, idx) => ({
                 idx,
@@ -979,24 +1426,29 @@
         });
       }
 
+      function buildDirectLink(code) {
+        const url = new URL(window.location.href);
+        url.searchParams.set('code', code);
+        return url.toString();
+      }
+
       async function rotateSendCode(newCode, allowAutoRotate) {
         const oldCode = state.sendCode;
         state.sendCode = newCode;
         el.customCode.value = newCode;
         el.generatedCode.textContent = newCode;
-        if (oldCode && oldCode !== newCode) {
-          await deleteRoomFromVault(oldCode);
-        }
+        if (oldCode && oldCode !== newCode) await deleteRoomFromVault(oldCode);
         await persistAndPublishSendRoom(allowAutoRotate);
       }
 
       async function persistAndPublishSendRoom(allowAutoRotate) {
-        if (!state.sendFiles.length) return;
+        if (!state.sendFiles.length && !state.sendNote) return;
         if (!validCode(state.sendCode)) state.sendCode = random4Digit();
 
         const room = {
           code: state.sendCode,
           createdAt: Date.now(),
+          note: state.sendNote || '',
           files: state.sendFiles
         };
         await saveRoomToVault(room);
@@ -1011,25 +1463,39 @@
         const p2pText = (state.senderPeer && state.senderPeer.open)
           ? 'Live P2P Online'
           : 'Saved in Local Vault';
-        el.shareMeta.textContent = `${state.sendFiles.length} file(s) · ${formatBytes(totalSize)} · ${p2pText} · ${state.sendDownloads} download(s)`;
+        const noteTag = state.sendNote ? ' · Note attached' : '';
+        el.shareMeta.textContent = `${state.sendFiles.length} file(s) (${formatBytes(totalSize)})${noteTag} · ${p2pText} · ${state.sendDownloads} download(s)`;
       }
 
       function renderSendUI() {
-        const hasFiles = state.sendFiles.length > 0;
-        el.btnClearShare.disabled = !hasFiles;
-        el.activeShareBox.style.display = hasFiles ? 'flex' : 'none';
-        if (hasFiles) {
+        const hasAny = state.sendFiles.length > 0 || Boolean(state.sendNote);
+        el.btnClearShare.disabled = !hasAny;
+        el.activeShareBox.style.display = hasAny ? 'flex' : 'none';
+        if (hasAny) {
           el.generatedCode.textContent = state.sendCode;
           el.customCode.value = state.sendCode;
           updateShareMeta();
+          try { QrGen.drawToCanvas(el.qrCanvas, buildDirectLink(state.sendCode)); } catch {}
         }
 
-        if (!hasFiles) {
-          el.sendFileList.innerHTML = '<div class="cd-empty">No files added yet. Upload files above to generate a 4-digit download code.</div>';
+        if (!state.sendFiles.length && !state.sendNote) {
+          el.sendFileList.innerHTML = '<div class="cd-empty">No files added yet. Upload files or attach a note above to generate a 4-digit code.</div>';
           return;
         }
 
-        el.sendFileList.innerHTML = state.sendFiles.map((f, idx) => `
+        const noteHtml = state.sendNote ? `
+          <div class="cd-file-item" style="background:#fffbeb;border-color:#fde68a;">
+            <div class="cd-file-info">
+              <div class="cd-file-name">📝 Attached Text Note</div>
+              <div class="cd-file-meta">${state.sendNote.length} chars</div>
+            </div>
+            <div class="cd-file-actions">
+              <button class="cd-btn cd-btn-sm cd-btn-danger" id="cdRemoveNoteBtn" title="Remove note">✕</button>
+            </div>
+          </div>
+        ` : '';
+
+        const filesHtml = state.sendFiles.map((f, idx) => `
           <div class="cd-file-item">
             <div class="cd-file-info">
               <div class="cd-file-name" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</div>
@@ -1041,15 +1507,24 @@
           </div>
         `).join('');
 
+        el.sendFileList.innerHTML = noteHtml + filesHtml;
+
+        const rmNoteBtn = document.getElementById('cdRemoveNoteBtn');
+        if (rmNoteBtn) {
+          rmNoteBtn.addEventListener('click', async () => {
+            state.sendNote = '';
+            el.quickNoteInput.value = '';
+            if (!state.sendFiles.length) await clearSenderShare();
+            else await persistAndPublishSendRoom(false);
+          });
+        }
+
         el.sendFileList.querySelectorAll('[data-remove-idx]').forEach((btn) => {
           btn.addEventListener('click', async () => {
             const idx = Number(btn.getAttribute('data-remove-idx'));
             state.sendFiles.splice(idx, 1);
-            if (!state.sendFiles.length) {
-              await clearSenderShare();
-            } else {
-              await persistAndPublishSendRoom(false);
-            }
+            if (!state.sendFiles.length && !state.sendNote) await clearSenderShare();
+            else await persistAndPublishSendRoom(false);
           });
         });
       }
@@ -1072,19 +1547,34 @@
 
         const customVal = el.customCode.value.trim();
         const useCustom = validCode(customVal);
-        if (!validCode(state.sendCode)) {
-          state.sendCode = useCustom ? customVal : random4Digit();
-        }
+        if (!validCode(state.sendCode)) state.sendCode = useCustom ? customVal : random4Digit();
         await persistAndPublishSendRoom(!useCustom);
         showToast(`Ready! Share code: ${state.sendCode}`);
       }
 
+      el.btnAttachNote.addEventListener('click', async () => {
+        const txt = el.quickNoteInput.value.trim();
+        if (!txt) {
+          showToast('Type or paste a note first');
+          el.quickNoteInput.focus();
+          return;
+        }
+        state.sendNote = txt;
+        const customVal = el.customCode.value.trim();
+        const useCustom = validCode(customVal);
+        if (!validCode(state.sendCode)) state.sendCode = useCustom ? customVal : random4Digit();
+        await persistAndPublishSendRoom(!useCustom);
+        showToast(`Note attached to code ${state.sendCode}`);
+      });
+
       async function clearSenderShare() {
         const old = state.sendCode;
         state.sendFiles = [];
+        state.sendNote = '';
         state.sendCode = '';
         state.sendDownloads = 0;
         el.customCode.value = '';
+        el.quickNoteInput.value = '';
         destroySenderPeer();
         if (old) await deleteRoomFromVault(old);
         if (bc) bc.postMessage({ kind: 'room-deleted', code: old });
@@ -1110,7 +1600,7 @@
       el.btnNewCode.addEventListener('click', async () => {
         const code = random4Digit();
         el.customCode.value = code;
-        if (state.sendFiles.length) {
+        if (state.sendFiles.length || state.sendNote) {
           await rotateSendCode(code, true);
           showToast(`New 4-digit code: ${code}`);
         }
@@ -1123,12 +1613,12 @@
           el.customCode.focus();
           return;
         }
-        if (state.sendFiles.length) {
+        if (state.sendFiles.length || state.sendNote) {
           await rotateSendCode(code, false);
           showToast(`Applied custom code: ${code}`);
         } else {
           state.sendCode = code;
-          showToast(`Code ${code} pre-selected — now drop files`);
+          showToast(`Code ${code} pre-selected — now drop files or attach a note`);
         }
       });
 
@@ -1146,18 +1636,24 @@
 
       el.btnCopyLink.addEventListener('click', async () => {
         if (!state.sendCode) return;
-        const url = new URL(window.location.href);
-        url.searchParams.set('code', state.sendCode);
+        const link = buildDirectLink(state.sendCode);
         try {
-          await navigator.clipboard.writeText(url.toString());
+          await navigator.clipboard.writeText(link);
           showToast('Copied direct download link!');
         } catch {
-          showToast(url.toString());
+          showToast(link);
         }
       });
 
+      el.btnSaveQr.addEventListener('click', () => {
+        if (!state.sendCode) return;
+        el.qrCanvas.toBlob((blob) => {
+          if (blob) triggerDownload(blob, `CodeDrop_QR_${state.sendCode}.png`);
+        }, 'image/png');
+      });
+
       /* =========================================================
-       * 5. RECEIVER: 4-DIGIT OTP INPUT, LOOKUP & DOWNLOAD
+       * 6. RECEIVER: 4-DIGIT OTP INPUT, LOOKUP, NOTE & AUTO-SAVE
        * ========================================================= */
       function getOtpCode() {
         return el.otpInputs.map((inp) => inp.value.trim()).join('');
@@ -1177,11 +1673,8 @@
         });
 
         inp.addEventListener('keydown', (e) => {
-          if (e.key === 'Backspace' && !inp.value && idx > 0) {
-            el.otpInputs[idx - 1].focus();
-          } else if (e.key === 'Enter') {
-            fetchByCode(getOtpCode());
-          }
+          if (e.key === 'Backspace' && !inp.value && idx > 0) el.otpInputs[idx - 1].focus();
+          else if (e.key === 'Enter') fetchByCode(getOtpCode());
         });
 
         inp.addEventListener('paste', (e) => {
@@ -1208,12 +1701,40 @@
         }
       }
 
+      function renderRecvNote() {
+        if (state.recvNote) {
+          el.recvNoteBox.style.display = 'flex';
+          el.recvNoteText.textContent = state.recvNote;
+        } else {
+          el.recvNoteBox.style.display = 'none';
+          el.recvNoteText.textContent = '';
+        }
+      }
+
+      el.btnCopyRecvNote.addEventListener('click', async () => {
+        if (!state.recvNote) return;
+        try {
+          await navigator.clipboard.writeText(state.recvNote);
+          showToast('Copied shared note');
+        } catch {
+          showToast('Could not copy');
+        }
+      });
+
+      el.btnDownloadRecvNote.addEventListener('click', () => {
+        if (!state.recvNote) return;
+        triggerDownload(new Blob([state.recvNote], { type: 'text/plain;charset=utf-8' }), `Note_${state.recvCode || 'drop'}.txt`);
+      });
+
       function renderRecvFiles() {
+        renderRecvNote();
         const files = state.recvFiles;
         el.btnDownloadAll.style.display = files.length > 1 ? 'inline-flex' : 'none';
 
         if (!files.length) {
-          el.recvFileList.innerHTML = '<div class="cd-empty">No files found for this code yet.</div>';
+          el.recvFileList.innerHTML = state.recvNote
+            ? '<div class="cd-empty">Only a text note was shared for this code (shown above).</div>'
+            : '<div class="cd-empty">No files found for this code yet.</div>';
           return;
         }
 
@@ -1236,6 +1757,25 @@
         el.recvFileList.querySelectorAll('[data-dl-idx]').forEach((btn) => {
           btn.addEventListener('click', () => downloadReceivedFile(Number(btn.getAttribute('data-dl-idx'))));
         });
+      }
+
+      async function autoCacheReceivedRoom() {
+        if (!validCode(state.recvCode)) return;
+        const readyFiles = state.recvFiles.filter((f) => f.buffer);
+        if (!readyFiles.length && !state.recvNote) return;
+        await saveRoomToVault({
+          code: state.recvCode,
+          createdAt: Date.now(),
+          note: state.recvNote || '',
+          files: readyFiles.map((f) => ({
+            name: f.name,
+            size: f.size,
+            type: f.type || 'application/octet-stream',
+            lastModified: Date.now(),
+            buffer: f.buffer
+          }))
+        });
+        refreshRecentVault();
       }
 
       async function obtainFileBuffer(rowIdx) {
@@ -1274,8 +1814,9 @@
         try {
           const buf = await obtainFileBuffer(rowIdx);
           file.buffer = buf;
+          await autoCacheReceivedRoom();
           triggerDownload(new Blob([buf], { type: file.type || 'application/octet-stream' }), file.name);
-          showToast(`Downloaded ${file.name}`);
+          showToast(`Downloaded & saved ${file.name}`);
         } catch (err) {
           showToast('Download failed: ' + err.message);
         }
@@ -1291,6 +1832,7 @@
             state.recvFiles[i].buffer = buf;
             entries.push({ name: state.recvFiles[i].name, bytes: new Uint8Array(buf) });
           }
+          await autoCacheReceivedRoom();
           const zipBlob = buildZipBlob(entries);
           triggerDownload(zipBlob, `CodeDrop_${state.recvCode || 'files'}.zip`);
           showToast(`Downloaded ${entries.length} files as ZIP`);
@@ -1305,13 +1847,15 @@
         if (!msg || typeof msg !== 'object') return;
         if (msg.kind === 'manifest') {
           state.recvSource = 'p2p';
+          state.recvNote = msg.note || '';
           state.recvFiles = (msg.files || []).map((f) => ({
             idx: f.idx,
             name: f.name,
             size: f.size,
             type: f.type
           }));
-          el.recvStatus.textContent = `Live P2P connected for code ${state.recvCode} — ${state.recvFiles.length} file(s) ready!`;
+          if (state.recvNote) autoCacheReceivedRoom();
+          el.recvStatus.textContent = `Live P2P connected for code ${state.recvCode} — ${state.recvFiles.length} file(s)${state.recvNote ? ' + note' : ''} ready!`;
           renderRecvFiles();
           return;
         }
@@ -1351,28 +1895,29 @@
         destroyRecvPeer();
         state.recvCode = code;
         state.recvFiles = [];
+        state.recvNote = '';
         el.btnDownloadAll.style.display = 'none';
+        renderRecvNote();
         el.recvStatus.textContent = `Checking Local Vault & Live P2P for code ${code}...`;
 
-        // 1. Check Local Vault first
         const localRoom = await getRoomFromVault(code);
-        if (localRoom && localRoom.files && localRoom.files.length) {
+        if (localRoom && ((localRoom.files && localRoom.files.length) || localRoom.note)) {
           state.recvSource = 'vault';
-          state.recvFiles = localRoom.files.map((f, idx) => ({
+          state.recvNote = localRoom.note || '';
+          state.recvFiles = (localRoom.files || []).map((f, idx) => ({
             idx,
             name: f.name,
             size: f.size,
             type: f.type,
             buffer: f.buffer
           }));
-          el.recvStatus.textContent = `Found ${state.recvFiles.length} file(s) in Local Browser Vault for code ${code}.`;
+          el.recvStatus.textContent = `Found ${state.recvFiles.length} file(s)${state.recvNote ? ' + note' : ''} in Local Browser Vault for code ${code}.`;
           renderRecvFiles();
           return;
         }
 
-        // 2. Try Live P2P via PeerJS
         if (typeof window.Peer === 'undefined') {
-          el.recvStatus.textContent = `No local files for ${code}, and Live P2P is unavailable offline.`;
+          el.recvStatus.textContent = `No local items for ${code}, and Live P2P is unavailable offline.`;
           renderRecvFiles();
           return;
         }
@@ -1437,27 +1982,36 @@
         setOtpCode('');
         state.recvCode = '';
         state.recvFiles = [];
+        state.recvNote = '';
+        renderRecvNote();
         el.btnDownloadAll.style.display = 'none';
-        el.recvStatus.textContent = 'Enter a 4-digit code (e.g. 4829) to download files.';
+        el.recvStatus.textContent = 'Enter a 4-digit code (e.g. 4829) to download files or view shared notes.';
         el.recvFileList.innerHTML = '<div class="cd-empty">Files for your entered code will appear here for 1-click download.</div>';
         el.otpInputs[0].focus();
       });
 
       /* =========================================================
-       * 6. RECENT LOCAL VAULT & BROADCAST SYNC
+       * 7. RECENT LOCAL VAULT, EXPIRY & BROADCAST SYNC
        * ========================================================= */
       async function refreshRecentVault() {
+        if (el.expirySelect.value === '24h') {
+          await purgeExpiredRooms(MS_24H);
+        }
         const rooms = await listVaultRooms();
         if (!rooms.length) {
           el.recentChips.innerHTML = '<span style="font-size:12px;color:var(--text-muted);">No saved codes yet.</span>';
           return;
         }
-        el.recentChips.innerHTML = rooms.slice(0, 12).map((r) => `
-          <button class="cd-chip" data-vault-code="${escapeHtml(r.code)}" title="Load files for code ${escapeHtml(r.code)}">
-            <code>${escapeHtml(r.code)}</code>
-            <span>${r.files.length} file(s)</span>
-          </button>
-        `).join('');
+        el.recentChips.innerHTML = rooms.slice(0, 12).map((r) => {
+          const fc = (r.files || []).length;
+          const tag = fc ? `${fc}f` : 'note';
+          return `
+            <button class="cd-chip" data-vault-code="${escapeHtml(r.code)}" title="Load code ${escapeHtml(r.code)}">
+              <code>${escapeHtml(r.code)}</code>
+              <span>${tag} · ${formatAge(r.createdAt)}</span>
+            </button>
+          `;
+        }).join('');
 
         el.recentChips.querySelectorAll('[data-vault-code]').forEach((btn) => {
           btn.addEventListener('click', () => {
@@ -1467,6 +2021,20 @@
           });
         });
       }
+
+      el.expirySelect.addEventListener('change', () => {
+        try { localStorage.setItem(EXPIRY_PREF_KEY, el.expirySelect.value); } catch {}
+        refreshRecentVault();
+      });
+
+      el.btnCleanVault.addEventListener('click', async () => {
+        const rooms = await listVaultRooms();
+        for (const r of rooms) {
+          if (r.code !== state.sendCode) await deleteRoomFromVault(r.code);
+        }
+        await refreshRecentVault();
+        showToast('Cleared old vault entries');
+      });
 
       el.btnRefreshVault.addEventListener('click', refreshRecentVault);
 
@@ -1480,9 +2048,199 @@
       }
 
       /* =========================================================
-       * 7. INIT & URL ?code=XXXX SUPPORT
+       * 8. COMPARE TWO SHEETS (DIFF CHECKER)
+       * ========================================================= */
+      function parseDelimitedText(text, sep) {
+        const s = sep === '\\t' ? '\t' : (sep || '#~#');
+        return text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n')
+          .split('\n')
+          .filter((l, i, arr) => i < arr.length - 1 || l !== '')
+          .map((line) => line.split(s));
+      }
+
+      function parseCsvSimple(text) {
+        const rows = [];
+        let row = [], cell = '', inQ = false;
+        const src = text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
+        for (let i = 0; i < src.length; i++) {
+          const ch = src[i];
+          if (inQ) {
+            if (ch === '"' && src[i + 1] === '"') { cell += '"'; i++; }
+            else if (ch === '"') inQ = false;
+            else cell += ch;
+          } else if (ch === '"') inQ = true;
+          else if (ch === ',') { row.push(cell); cell = ''; }
+          else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+          else cell += ch;
+        }
+        if (cell.length || row.length) { row.push(cell); rows.push(row); }
+        return rows;
+      }
+
+      async function parseSheetBuffer(name, buffer) {
+        const ext = (name.split('.').pop() || '').toLowerCase();
+        if (ext === 'txt' || ext === 'text') {
+          return parseDelimitedText(new TextDecoder('utf-8').decode(buffer), el.diffSep.value);
+        }
+        if (ext === 'csv') {
+          return parseCsvSimple(new TextDecoder('utf-8').decode(buffer));
+        }
+        if (typeof window.XLSX !== 'undefined') {
+          const wb = window.XLSX.read(buffer, { type: 'array', cellDates: true, raw: false });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          return ws ? window.XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' }).map((r) => r.map((v) => v == null ? '' : String(v))) : [['']];
+        }
+        throw new Error('SheetJS not loaded yet — try CSV/TXT or wait 1s');
+      }
+
+      async function loadDiffFromFile(side, file) {
+        if (!file) return;
+        const statusEl = side === 'A' ? el.diffStatusA : el.diffStatusB;
+        try {
+          const rows = await parseSheetBuffer(file.name, await file.arrayBuffer());
+          if (side === 'A') state.diffA = { name: file.name, rows };
+          else state.diffB = { name: file.name, rows };
+          statusEl.textContent = `Loaded ${file.name} (${rows.length} rows)`;
+        } catch (err) {
+          statusEl.textContent = 'Error: ' + err.message;
+        }
+      }
+
+      async function loadDiffFromCode(side, code) {
+        const statusEl = side === 'A' ? el.diffStatusA : el.diffStatusB;
+        if (!validCode(code)) { showToast('Enter a valid 4-digit code'); return; }
+        const room = await getRoomFromVault(code);
+        if (!room || !room.files || !room.files.length) {
+          statusEl.textContent = `Code ${code} not found in Local Vault`;
+          return;
+        }
+        const target = room.files.find((f) => /\.(xlsx|xls|xlsm|csv|txt)$/i.test(f.name)) || room.files[0];
+        try {
+          const rows = await parseSheetBuffer(target.name, target.buffer);
+          if (side === 'A') state.diffA = { name: `${target.name} (#${code})`, rows };
+          else state.diffB = { name: `${target.name} (#${code})`, rows };
+          statusEl.textContent = `Loaded ${target.name} from #${code} (${rows.length} rows)`;
+        } catch (err) {
+          statusEl.textContent = 'Error: ' + err.message;
+        }
+      }
+
+      function computeSheetDiff() {
+        if (!state.diffA || !state.diffB) {
+          showToast('Load both Sheet A and Sheet B first');
+          return;
+        }
+        const a = state.diffA.rows;
+        const b = state.diffB.rows;
+        const maxRows = Math.max(a.length, b.length);
+        const maxCols = Math.max(
+          1,
+          ...a.map((r) => r.length),
+          ...b.map((r) => r.length)
+        );
+
+        let added = 0, removed = 0, changed = 0, same = 0;
+        const diffRows = [];
+
+        for (let r = 0; r < maxRows; r++) {
+          const ra = a[r];
+          const rb = b[r];
+          const hasA = !!ra && ra.some((v) => String(v || '').trim() !== '');
+          const hasB = !!rb && rb.some((v) => String(v || '').trim() !== '');
+          if (!hasA && !hasB) continue;
+
+          if (!hasA && hasB) {
+            added++;
+            diffRows.push({ rowNum: r + 1, status: 'Added', cells: rb.map((v) => ({ text: v || '', changed: true })) });
+          } else if (hasA && !hasB) {
+            removed++;
+            diffRows.push({ rowNum: r + 1, status: 'Removed', cells: ra.map((v) => ({ text: v || '', changed: true })) });
+          } else {
+            const cells = [];
+            let rowChanged = false;
+            for (let c = 0; c < maxCols; c++) {
+              const va = String(ra[c] ?? '');
+              const vb = String(rb[c] ?? '');
+              if (va !== vb) {
+                rowChanged = true;
+                cells.push({ text: `${va} → ${vb}`, changed: true });
+              } else {
+                cells.push({ text: vb, changed: false });
+              }
+            }
+            if (rowChanged) changed++;
+            else same++;
+            if (rowChanged) diffRows.push({ rowNum: r + 1, status: 'Changed', cells });
+          }
+        }
+
+        state.diffRows = diffRows;
+        el.btnExportDiff.disabled = diffRows.length === 0;
+        el.diffSummary.textContent = `Added: ${added} · Removed: ${removed} · Changed: ${changed} · Unchanged: ${same}`;
+
+        if (!diffRows.length) {
+          el.diffTableWrap.innerHTML = '<div class="cd-empty">No differences found — both sheets are identical!</div>';
+          return;
+        }
+
+        const headers = ['Row #', 'Status'];
+        for (let c = 0; c < maxCols; c++) headers.push('Col ' + (c + 1));
+
+        const bodyHtml = diffRows.slice(0, 500).map((dr) => {
+          const cls = dr.status === 'Added' ? 'cd-diff-added' : (dr.status === 'Removed' ? 'cd-diff-removed' : 'cd-diff-changed');
+          const tds = dr.cells.map((cell) => `<td class="${cell.changed && dr.status === 'Changed' ? 'cd-diff-cell-changed' : ''}">${escapeHtml(cell.text)}</td>`).join('');
+          return `<tr class="${cls}"><td>${dr.rowNum}</td><td><strong>${dr.status}</strong></td>${tds}</tr>`;
+        }).join('');
+
+        el.diffTableWrap.innerHTML = `
+          <table class="cd-diff-table">
+            <thead><tr>${headers.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>
+            <tbody>${bodyHtml}</tbody>
+          </table>
+        `;
+      }
+
+      el.btnOpenDiff.addEventListener('click', () => {
+        if (window.__hubBridge && window.__hubBridge.getActiveExcelRows) {
+          el.diffUseActiveA.style.display = 'inline-flex';
+        }
+        el.diffModal.classList.add('visible');
+      });
+      el.btnCloseDiff.addEventListener('click', () => el.diffModal.classList.remove('visible'));
+      el.diffModal.addEventListener('click', (e) => { if (e.target === el.diffModal) el.diffModal.classList.remove('visible'); });
+
+      el.diffPickA.addEventListener('click', () => { el.diffInputA.value = ''; el.diffInputA.click(); });
+      el.diffInputA.addEventListener('change', (e) => loadDiffFromFile('A', e.target.files[0]));
+      el.diffPickB.addEventListener('click', () => { el.diffInputB.value = ''; el.diffInputB.click(); });
+      el.diffInputB.addEventListener('change', (e) => loadDiffFromFile('B', e.target.files[0]));
+      el.diffLoadCodeA.addEventListener('click', () => loadDiffFromCode('A', el.diffCodeA.value.trim()));
+      el.diffLoadCodeB.addEventListener('click', () => loadDiffFromCode('B', el.diffCodeB.value.trim()));
+      el.diffUseActiveA.addEventListener('click', () => {
+        if (!window.__hubBridge || !window.__hubBridge.getActiveExcelRows) return;
+        const res = window.__hubBridge.getActiveExcelRows();
+        state.diffA = { name: res.name || 'Live Excel', rows: res.rows };
+        el.diffStatusA.textContent = `Loaded ${state.diffA.name} (${res.rows.length} rows)`;
+      });
+      el.btnRunDiff.addEventListener('click', computeSheetDiff);
+      el.btnExportDiff.addEventListener('click', () => {
+        if (!state.diffRows.length) return;
+        const csvEsc = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+        const lines = [['Row', 'Status', 'Values...'].map(csvEsc).join(',')];
+        state.diffRows.forEach((dr) => {
+          lines.push([dr.rowNum, dr.status, ...dr.cells.map((c) => c.text)].map(csvEsc).join(','));
+        });
+        triggerDownload(new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }), 'Sheet_Diff_Report.csv');
+        showToast('Exported diff CSV');
+      });
+
+      /* =========================================================
+       * 9. INIT & URL ?code=XXXX SUPPORT
        * ========================================================= */
       async function init() {
+        try {
+          const savedExp = localStorage.getItem(EXPIRY_PREF_KEY);
+          if (savedExp === 'keep' || savedExp === '24h') el.expirySelect.value = savedExp;
+        } catch {}
         updateNetIndicator();
         await refreshRecentVault();
         const urlCode = new URLSearchParams(window.location.search).get('code');
