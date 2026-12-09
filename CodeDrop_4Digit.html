@@ -1552,22 +1552,43 @@
         showToast(`Ready! Share code: ${state.sendCode}`);
       }
 
+      let noteSyncTimer = null;
+      async function syncNoteFromInput(showFeedback) {
+        const txt = el.quickNoteInput.value.trim();
+        state.sendNote = txt;
+        if (!txt && !state.sendFiles.length) {
+          if (state.sendCode) await clearSenderShare();
+          return;
+        }
+        if (txt) {
+          const customVal = el.customCode.value.trim();
+          const useCustom = validCode(customVal);
+          if (!validCode(state.sendCode)) state.sendCode = useCustom ? customVal : random4Digit();
+          await persistAndPublishSendRoom(!useCustom);
+          if (showFeedback) showToast(`Note ready! Share code: ${state.sendCode}`);
+        } else if (state.sendFiles.length) {
+          await persistAndPublishSendRoom(false);
+        }
+      }
+
+      el.quickNoteInput.addEventListener('input', () => {
+        clearTimeout(noteSyncTimer);
+        noteSyncTimer = setTimeout(() => { syncNoteFromInput(false); }, 300);
+      });
+
       el.btnAttachNote.addEventListener('click', async () => {
+        clearTimeout(noteSyncTimer);
         const txt = el.quickNoteInput.value.trim();
         if (!txt) {
           showToast('Type or paste a note first');
           el.quickNoteInput.focus();
           return;
         }
-        state.sendNote = txt;
-        const customVal = el.customCode.value.trim();
-        const useCustom = validCode(customVal);
-        if (!validCode(state.sendCode)) state.sendCode = useCustom ? customVal : random4Digit();
-        await persistAndPublishSendRoom(!useCustom);
-        showToast(`Note attached to code ${state.sendCode}`);
+        await syncNoteFromInput(true);
       });
 
       async function clearSenderShare() {
+        clearTimeout(noteSyncTimer);
         const old = state.sendCode;
         state.sendFiles = [];
         state.sendNote = '';
@@ -1598,6 +1619,10 @@
       el.fileInput.addEventListener('change', (e) => addFilesToShare(e.target.files));
 
       el.btnNewCode.addEventListener('click', async () => {
+        clearTimeout(noteSyncTimer);
+        if (!state.sendNote && el.quickNoteInput.value.trim()) {
+          state.sendNote = el.quickNoteInput.value.trim();
+        }
         const code = random4Digit();
         el.customCode.value = code;
         if (state.sendFiles.length || state.sendNote) {
@@ -1607,6 +1632,10 @@
       });
 
       el.btnApplyCode.addEventListener('click', async () => {
+        clearTimeout(noteSyncTimer);
+        if (!state.sendNote && el.quickNoteInput.value.trim()) {
+          state.sendNote = el.quickNoteInput.value.trim();
+        }
         const code = el.customCode.value.trim();
         if (!validCode(code)) {
           showToast('Please enter a valid 4-digit numeric code (e.g. 4829)');
@@ -1618,7 +1647,7 @@
           showToast(`Applied custom code: ${code}`);
         } else {
           state.sendCode = code;
-          showToast(`Code ${code} pre-selected — now drop files or attach a note`);
+          showToast(`Code ${code} pre-selected — now drop files or enter a note`);
         }
       });
 
