@@ -523,7 +523,34 @@
     }
 
     .grid-cell.in-range {
-      box-shadow: inset 0 0 0 999px rgba(37, 99, 235, 0.10);
+      box-shadow: inset 0 0 0 999px rgba(37, 99, 235, 0.14);
+    }
+
+    .grid-cell.range-top { border-top: 2px solid var(--primary); }
+    .grid-cell.range-bottom { border-bottom: 2px solid var(--primary); }
+    .grid-cell.range-left { border-left: 2px solid var(--primary); }
+    .grid-cell.range-right { border-right: 2px solid var(--primary); }
+
+    .grid-container.selecting-range,
+    .grid-container.selecting-range .cell-input {
+      user-select: none !important;
+      -webkit-user-select: none !important;
+      cursor: cell;
+    }
+
+    .col-header-edit {
+      width: 100%;
+      min-width: 40px;
+      height: 22px;
+      padding: 0 5px;
+      border: 1.5px solid var(--primary);
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text);
+      background: #fff;
+      outline: none;
     }
 
     .grid-cell.selected {
@@ -1462,7 +1489,7 @@
           </div>
         </div>
         <div class="panel-subbar">
-          <span class="panel-meta">Drag cells for range · Drag col border to resize · Click ▾ on col header to sort/filter/toggle dup check</span>
+          <span class="panel-meta">Drag or Shift+Arrow to select cells · Double-click col header or ▾ to rename · Drag col border to resize</span>
           <span id="selectedCellLabel" class="panel-meta" style="font-weight:600;">Cell: A1</span>
         </div>
         <div id="gridContainer" class="grid-container" tabindex="0">
@@ -1473,7 +1500,7 @@
           </div>
         </div>
         <div class="panel-footer">
-          <span id="dupFooterBadge">Dup Check: ON (All cols) · 0 duplicate cells</span>
+          <span id="dupFooterBadge">Dup Check: OFF (enable via ▾ on col)</span>
           <span id="engineBadge">Engine: Ready</span>
         </div>
       </section>
@@ -1517,13 +1544,17 @@
 
   <!-- Column Header Popover Menu -->
   <div id="colPopover" class="col-popover" role="menu">
-    <div style="font-weight:700;margin-bottom:4px;" id="colPopoverTitle">Column A</div>
+    <div style="font-weight:700;margin-bottom:6px;" id="colPopoverTitle">Column A</div>
+    <div style="display:flex;gap:4px;margin-bottom:6px;">
+      <input type="text" id="colNameInput" class="col-popover-filter" style="margin:0;flex:1;" placeholder="Rename column..." maxlength="40" />
+      <button type="button" id="colNameReset" class="btn btn-sm" title="Reset to default letter">↺</button>
+    </div>
     <button class="col-popover-item" id="colSortAsc">Sort A → Z <span>↑</span></button>
     <button class="col-popover-item" id="colSortDesc">Sort Z → A <span>↓</span></button>
     <input type="text" id="colFilterInput" class="col-popover-filter" placeholder="Filter column contains..." />
     <label class="col-popover-item" style="cursor:pointer;">
       <span>Continuous Dup Check</span>
-      <input type="checkbox" id="colDupToggle" checked />
+      <input type="checkbox" id="colDupToggle" />
     </label>
   </div>
 
@@ -1949,7 +1980,8 @@
           name: name || 'Sheet1',
           data: data || [['']],
           colWidths: {},
-          dupCheckCols: {}, // undefined/true => ON by default for all columns
+          colNames: {},
+          dupCheckCols: {}, // false/undefined => OFF by default
           cellColors: {},
           colFilters: {}
         };
@@ -2043,6 +2075,8 @@
         btnCloseFind: document.getElementById('btnCloseFind'),
         colPopover: document.getElementById('colPopover'),
         colPopoverTitle: document.getElementById('colPopoverTitle'),
+        colNameInput: document.getElementById('colNameInput'),
+        colNameReset: document.getElementById('colNameReset'),
         colSortAsc: document.getElementById('colSortAsc'),
         colSortDesc: document.getElementById('colSortDesc'),
         colFilterInput: document.getElementById('colFilterInput'),
@@ -2100,12 +2134,32 @@
       function activeSheet() { return state.sheets[state.activeSheetIndex]; }
       function activeData() { return activeSheet().data; }
       function getColWidth(c) { return activeSheet().colWidths[c] || DEFAULT_COL_WIDTH; }
-      function isDupCheckOn(c) { return activeSheet().dupCheckCols[c] !== false; }
+      function isDupCheckOn(c) { return !!(activeSheet().dupCheckCols && activeSheet().dupCheckCols[c] === true); }
 
       function colLetter(idx) {
         let s = '', n = idx + 1;
         while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); }
         return s;
+      }
+
+      function getColLabel(c) {
+        const custom = activeSheet().colNames && activeSheet().colNames[c];
+        return (custom && String(custom).trim()) ? String(custom).trim() : colLetter(c);
+      }
+
+      function shiftColMeta(sheet, at, delta) {
+        ['colWidths', 'colNames', 'dupCheckCols', 'colFilters'].forEach(key => {
+          const src = sheet[key] || {};
+          const next = {};
+          Object.keys(src).forEach(k => {
+            const idx = parseInt(k, 10);
+            if (isNaN(idx)) return;
+            if (delta < 0 && idx === at) return;
+            const newIdx = idx >= at ? idx + delta : idx;
+            if (newIdx >= 0) next[newIdx] = src[k];
+          });
+          sheet[key] = next;
+        });
       }
 
       function normalizeGrid(rows) {
@@ -2210,7 +2264,9 @@
           counts.forEach((cnt, k) => { if (cnt > 1) { dups.add(k); totalDupCells += cnt; } });
           dupSets[c] = dups;
         }
-        el.dupFooterBadge.textContent = `Dup Check: ${activeCheckCols}/${cols} cols · ${totalDupCells} duplicate cell(s)`;
+        el.dupFooterBadge.textContent = activeCheckCols === 0
+          ? 'Dup Check: OFF (enable via ▾ on col)'
+          : `Dup Check: ON (${activeCheckCols}/${cols} cols) · ${totalDupCells} duplicate cell(s)`;
         return dupSets;
       }
 
@@ -2419,7 +2475,8 @@
 
           const lbl = document.createElement('span');
           lbl.className = 'col-header-label';
-          lbl.textContent = colLetter(c);
+          lbl.textContent = getColLabel(c);
+          lbl.title = `Column ${colLetter(c)} — click to select column, double-click to rename`;
           if (isDupCheckOn(c)) {
             const dot = document.createElement('span');
             dot.className = 'col-dup-dot';
@@ -2464,7 +2521,8 @@
           const w = getColWidth(c);
           const cellEl = document.createElement('div');
           const isSel = state.selected.r === r && state.selected.c === c;
-          const inRange = r >= rng.r1 && r <= rng.r2 && c >= rng.c1 && c <= rng.c2 && (rng.r1 !== rng.r2 || rng.c1 !== rng.c2);
+          const isMultiRange = rng.r1 !== rng.r2 || rng.c1 !== rng.c2;
+          const inRange = isMultiRange && r >= rng.r1 && r <= rng.r2 && c >= rng.c1 && c <= rng.c2;
           const isMatch = matchSet.has(`${r}:${c}`);
           const val = rowData[c] ?? '';
           const isDup = dupSets[c] && dupSets[c].has(val);
@@ -2472,6 +2530,10 @@
           cellEl.className = 'grid-cell' +
             (isSel ? ' selected' : '') +
             (inRange ? ' in-range' : '') +
+            (inRange && r === rng.r1 ? ' range-top' : '') +
+            (inRange && r === rng.r2 ? ' range-bottom' : '') +
+            (inRange && c === rng.c1 ? ' range-left' : '') +
+            (inRange && c === rng.c2 ? ' range-right' : '') +
             (isMatch ? ' match-highlight' : '') +
             (isDup ? ' dup-cell' : '');
           cellEl.style.width = w + 'px';
@@ -2486,7 +2548,7 @@
           inp.value = val;
           inp.dataset.r = String(r);
           inp.dataset.c = String(c);
-          inp.setAttribute('aria-label', `Row ${r + 1} Column ${colLetter(c)}`);
+          inp.setAttribute('aria-label', `Row ${r + 1} Column ${getColLabel(c)}`);
           cellEl.appendChild(inp);
           rowEl.appendChild(cellEl);
         }
@@ -2535,9 +2597,9 @@
       function updateSelectedLabel() {
         const rng = normalizedRange();
         if (rng.r1 !== rng.r2 || rng.c1 !== rng.c2) {
-          el.selectedCellLabel.textContent = `Range: ${colLetter(rng.c1)}${rng.r1 + 1}:${colLetter(rng.c2)}${rng.r2 + 1}`;
+          el.selectedCellLabel.textContent = `Range: ${getColLabel(rng.c1)}${rng.r1 + 1}:${getColLabel(rng.c2)}${rng.r2 + 1}`;
         } else {
-          el.selectedCellLabel.textContent = `Cell: ${colLetter(state.selected.c)}${state.selected.r + 1}`;
+          el.selectedCellLabel.textContent = `Cell: ${getColLabel(state.selected.c)}${state.selected.r + 1}`;
         }
       }
 
@@ -2605,34 +2667,109 @@
         el.gridContainer.querySelectorAll('.grid-cell').forEach(cell => {
           const r = parseInt(cell.dataset.r, 10);
           const c = parseInt(cell.dataset.c, 10);
-          cell.classList.toggle('in-range', isMulti && r >= rng.r1 && r <= rng.r2 && c >= rng.c1 && c <= rng.c2);
+          const inR = isMulti && r >= rng.r1 && r <= rng.r2 && c >= rng.c1 && c <= rng.c2;
+          cell.classList.toggle('in-range', inR);
+          cell.classList.toggle('range-top', inR && r === rng.r1);
+          cell.classList.toggle('range-bottom', inR && r === rng.r2);
+          cell.classList.toggle('range-left', inR && c === rng.c1);
+          cell.classList.toggle('range-right', inR && c === rng.c2);
           cell.classList.toggle('selected', r === state.selected.r && c === state.selected.c);
         });
         updateSelectedLabel();
       }
 
+      let dragAnchor = { r: 0, c: 0 };
+
+      function getSelectedRangeTsv() {
+        const rng = normalizedRange();
+        const data = activeData();
+        const lines = [];
+        for (let r = rng.r1; r <= rng.r2; r++) {
+          const cols = [];
+          for (let c = rng.c1; c <= rng.c2; c++) cols.push(data[r]?.[c] || '');
+          lines.push(cols.join('\t'));
+        }
+        return lines.join('\n');
+      }
+
+      function clearSelectedRangeCells() {
+        const rng = normalizedRange();
+        pushHistory();
+        const data = activeData();
+        for (let r = rng.r1; r <= rng.r2; r++) {
+          for (let c = rng.c1; c <= rng.c2; c++) {
+            if (data[r]) data[r][c] = '';
+          }
+        }
+        renderGrid(false);
+        syncExcelToTxt();
+        showToast('Cleared selected cells');
+      }
+
       el.gridContainer.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+
+        // Corner '#' selects all used cells
+        if (e.target.closest('.grid-corner')) {
+          e.preventDefault();
+          const ub = getUsedBounds(activeData());
+          state.selected = { r: 0, c: 0 };
+          state.range = { r1: 0, c1: 0, r2: Math.max(0, ub.rows - 1), c2: Math.max(0, ub.cols - 1) };
+          updateRangeVisuals();
+          el.gridContainer.focus({ preventScroll: true });
+          return;
+        }
+
+        // Row header click selects entire row
+        const rowHdr = e.target.closest('.row-header');
+        if (rowHdr) {
+          e.preventDefault();
+          const r = parseInt(rowHdr.dataset.row, 10);
+          const ub = getUsedBounds(activeData());
+          const maxC = Math.max(0, ub.cols - 1);
+          if (e.shiftKey) {
+            state.range = { r1: state.selected.r, c1: 0, r2: r, c2: maxC };
+          } else {
+            state.selected = { r, c: 0 };
+            state.range = { r1: r, c1: 0, r2: r, c2: maxC };
+          }
+          updateRangeVisuals();
+          el.gridContainer.focus({ preventScroll: true });
+          return;
+        }
+
         const cell = e.target.closest('.grid-cell');
         if (!cell) return;
         const r = parseInt(cell.dataset.r, 10);
         const c = parseInt(cell.dataset.c, 10);
         if (e.shiftKey) {
+          e.preventDefault();
           state.range.r2 = r;
           state.range.c2 = c;
+          window.getSelection()?.removeAllRanges();
         } else {
           state.selected = { r, c };
           state.range = { r1: r, c1: c, r2: r, c2: c };
+          dragAnchor = { r, c };
           state.isDraggingRange = true;
         }
         updateRangeVisuals();
       });
 
-      el.gridContainer.addEventListener('mousemove', (e) => {
+      document.addEventListener('mousemove', (e) => {
         if (!state.isDraggingRange) return;
-        const cell = e.target.closest('.grid-cell');
-        if (!cell) return;
+        const hit = document.elementFromPoint(e.clientX, e.clientY);
+        const cell = hit && hit.closest ? hit.closest('.grid-cell') : null;
+        if (!cell || !el.gridContainer.contains(cell)) return;
         const r = parseInt(cell.dataset.r, 10);
         const c = parseInt(cell.dataset.c, 10);
+        if (r !== dragAnchor.r || c !== dragAnchor.c) {
+          el.gridContainer.classList.add('selecting-range');
+          window.getSelection()?.removeAllRanges();
+          if (document.activeElement && document.activeElement.classList.contains('cell-input')) {
+            el.gridContainer.focus({ preventScroll: true });
+          }
+        }
         if (state.range.r2 !== r || state.range.c2 !== c) {
           state.range.r2 = r;
           state.range.c2 = c;
@@ -2641,7 +2778,10 @@
       });
 
       document.addEventListener('mouseup', () => {
-        state.isDraggingRange = false;
+        if (state.isDraggingRange) {
+          state.isDraggingRange = false;
+          el.gridContainer.classList.remove('selecting-range');
+        }
       });
 
       el.gridContainer.addEventListener('focusin', (e) => {
@@ -2676,11 +2816,40 @@
       el.gridContainer.addEventListener('focusout', () => { cellEditPushed = false; });
 
       el.gridContainer.addEventListener('keydown', (e) => {
+        const data = activeData();
+        const rng = normalizedRange();
+        const isMulti = rng.r1 !== rng.r2 || rng.c1 !== rng.c2;
+
+        // Multi-cell copy & delete when focus is on gridContainer or a cell-input
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && isMulti) {
+          e.preventDefault();
+          const tsv = getSelectedRangeTsv();
+          navigator.clipboard?.writeText(tsv).catch(() => {});
+          showToast('Copied selected cells');
+          return;
+        }
+
+        if ((e.key === 'Delete' || e.key === 'Backspace') && isMulti) {
+          e.preventDefault();
+          clearSelectedRangeCells();
+          return;
+        }
+
+        // Shift+Arrow extends selection range like Excel
+        if (e.shiftKey && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+          e.preventDefault();
+          if (e.key === 'ArrowDown') state.range.r2 = Math.min(data.length - 1, state.range.r2 + 1);
+          if (e.key === 'ArrowUp') state.range.r2 = Math.max(0, state.range.r2 - 1);
+          if (e.key === 'ArrowRight') state.range.c2 = Math.min((data[0]?.length || 1) - 1, state.range.c2 + 1);
+          if (e.key === 'ArrowLeft') state.range.c2 = Math.max(0, state.range.c2 - 1);
+          updateRangeVisuals();
+          return;
+        }
+
         const inp = e.target.closest('.cell-input');
         if (!inp) return;
         const r = parseInt(inp.dataset.r, 10);
         const c = parseInt(inp.dataset.c, 10);
-        const data = activeData();
         let nr = r, nc = c;
         if (e.key === 'Enter') { e.preventDefault(); nr = Math.min(data.length - 1, r + 1); }
         else if (e.key === 'Tab') {
@@ -2819,21 +2988,102 @@
       });
 
       /* =========================================================
-       * 11. COLUMN HEADER MENU (SORT, FILTER, DUP CHECK)
+       * 11. COLUMN HEADER MENU (RENAME, SELECT, SORT, FILTER, DUP)
        * ========================================================= */
+      function setColumnCustomName(c, newName) {
+        if (!activeSheet().colNames) activeSheet().colNames = {};
+        const clean = String(newName || '').trim();
+        if (clean) activeSheet().colNames[c] = clean;
+        else delete activeSheet().colNames[c];
+        renderHeaders();
+        updateSelectedLabel();
+        scheduleAutoSave();
+      }
+
+      // Click column header to select column (excluding ▾ menu, resizer, inline edit)
       el.gridHeaderRow.addEventListener('click', (e) => {
         const btn = e.target.closest('.col-menu-btn');
-        if (!btn) return;
-        e.stopPropagation();
-        const c = parseInt(btn.dataset.col, 10);
-        state.popoverCol = c;
-        el.colPopoverTitle.textContent = `Column ${colLetter(c)}`;
-        el.colFilterInput.value = activeSheet().colFilters[c] || '';
-        el.colDupToggle.checked = isDupCheckOn(c);
-        const rect = btn.getBoundingClientRect();
-        el.colPopover.style.left = Math.min(window.innerWidth - 230, rect.left) + 'px';
-        el.colPopover.style.top = (rect.bottom + 4) + 'px';
-        el.colPopover.classList.add('visible');
+        if (btn) {
+          e.stopPropagation();
+          const c = parseInt(btn.dataset.col, 10);
+          state.popoverCol = c;
+          el.colPopoverTitle.textContent = `Column ${colLetter(c)} (${getColLabel(c)})`;
+          el.colNameInput.value = (activeSheet().colNames && activeSheet().colNames[c]) || '';
+          el.colFilterInput.value = activeSheet().colFilters[c] || '';
+          el.colDupToggle.checked = isDupCheckOn(c);
+          const rect = btn.getBoundingClientRect();
+          el.colPopover.style.left = Math.min(window.innerWidth - 230, rect.left) + 'px';
+          el.colPopover.style.top = (rect.bottom + 4) + 'px';
+          el.colPopover.classList.add('visible');
+          return;
+        }
+
+        if (e.target.closest('.col-resizer') || e.target.closest('.col-header-edit')) return;
+        const hdr = e.target.closest('.col-header');
+        if (!hdr) return;
+        const c = parseInt(hdr.dataset.col, 10);
+        const ub = getUsedBounds(activeData());
+        const maxR = Math.max(0, ub.rows - 1);
+        if (e.shiftKey) {
+          state.range = { r1: 0, c1: state.selected.c, r2: maxR, c2: c };
+        } else {
+          state.selected = { r: 0, c };
+          state.range = { r1: 0, c1: c, r2: maxR, c2: c };
+        }
+        updateRangeVisuals();
+        el.gridContainer.focus({ preventScroll: true });
+      });
+
+      // Double-click column header to rename inline
+      el.gridHeaderRow.addEventListener('dblclick', (e) => {
+        if (e.target.closest('.col-menu-btn') || e.target.closest('.col-resizer')) return;
+        const hdr = e.target.closest('.col-header');
+        if (!hdr) return;
+        const c = parseInt(hdr.dataset.col, 10);
+        const lbl = hdr.querySelector('.col-header-label');
+        if (!lbl) return;
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'col-header-edit';
+        input.value = (activeSheet().colNames && activeSheet().colNames[c]) || '';
+        input.placeholder = colLetter(c);
+        input.maxLength = 40;
+        lbl.replaceWith(input);
+        input.focus();
+        input.select();
+
+        let done = false;
+        const commit = (save) => {
+          if (done) return;
+          done = true;
+          if (save) {
+            pushHistory();
+            setColumnCustomName(c, input.value);
+            showToast(`Renamed column ${colLetter(c)} to "${getColLabel(c)}"`);
+          } else {
+            renderHeaders();
+          }
+        };
+        input.addEventListener('keydown', (ev) => {
+          ev.stopPropagation();
+          if (ev.key === 'Enter') commit(true);
+          else if (ev.key === 'Escape') commit(false);
+        });
+        input.addEventListener('blur', () => commit(true));
+      });
+
+      el.colNameInput.addEventListener('input', () => {
+        if (state.popoverCol < 0) return;
+        setColumnCustomName(state.popoverCol, el.colNameInput.value);
+        el.colPopoverTitle.textContent = `Column ${colLetter(state.popoverCol)} (${getColLabel(state.popoverCol)})`;
+      });
+
+      el.colNameReset.addEventListener('click', () => {
+        if (state.popoverCol < 0) return;
+        el.colNameInput.value = '';
+        setColumnCustomName(state.popoverCol, '');
+        el.colPopoverTitle.textContent = `Column ${colLetter(state.popoverCol)} (${getColLabel(state.popoverCol)})`;
       });
 
       document.addEventListener('click', (e) => {
@@ -2858,7 +3108,7 @@
         el.colPopover.classList.remove('visible');
         renderGrid(true);
         syncExcelToTxt();
-        showToast(`Sorted Column ${colLetter(col)} ${dir > 0 ? 'A→Z' : 'Z→A'}`);
+        showToast(`Sorted Column ${getColLabel(col)} ${dir > 0 ? 'A→Z' : 'Z→A'}`);
       }
 
       el.colSortAsc.addEventListener('click', () => sortByColumn(state.popoverCol, 1));
@@ -2934,6 +3184,7 @@
         const data = activeData();
         const insertAt = Math.min(data[0].length, state.selected.c + 1);
         data.forEach(row => row.splice(insertAt, 0, ''));
+        shiftColMeta(activeSheet(), insertAt, 1);
         state.selected.c = insertAt;
         renderSheetSelector();
         renderGrid(true);
@@ -2944,7 +3195,12 @@
         pushHistory();
         const data = activeData();
         if (data[0].length <= 1) data.forEach(row => { row[0] = ''; });
-        else { data.forEach(row => row.splice(state.selected.c, 1)); if (state.selected.c >= data[0].length) state.selected.c = data[0].length - 1; }
+        else {
+          const delAt = state.selected.c;
+          data.forEach(row => row.splice(delAt, 1));
+          shiftColMeta(activeSheet(), delAt, -1);
+          if (state.selected.c >= data[0].length) state.selected.c = data[0].length - 1;
+        }
         renderSheetSelector();
         renderGrid(true);
         syncExcelToTxt();
@@ -3158,7 +3414,7 @@
         openModal(
           'Features & Data Integrity Rules',
           `<p style="margin-top:0"><strong>Safe Escape:</strong> Escapes <code>${htmlEsc(state.separator)}</code>, <code>\\</code>, and newlines inside cells so columns never split unexpectedly.</p>` +
-          `<p><strong>Continuous Duplicate Check:</strong> Enabled by default on all columns (orange dot on headers, red marker on duplicate cells). Toggle per column via the header <code>▾</code> menu.</p>` +
+          `<p><strong>Continuous Duplicate Check:</strong> Off by default. Enable per column via the header <code>▾</code> menu (orange dot on headers, red marker on duplicate cells).</p>` +
           `<p style="margin-bottom:0"><strong>Auto-Save &amp; Shortcuts:</strong> Changes auto-save locally in your browser. Shortcuts: <code>Ctrl+Z</code> Undo, <code>Ctrl+Y</code> Redo, <code>Ctrl+F</code> Find &amp; Replace (with Regex), <code>Shift+Click</code> or drag for multi-cell range.</p>`,
           [{ label: 'Got it', className: 'btn-primary' }]
         );
