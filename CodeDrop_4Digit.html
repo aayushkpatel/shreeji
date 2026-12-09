@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>4-Digit Code File Drop — Upload &amp; Instant Download</title>
+  <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" onload="window.__peerJsReady=true;window.dispatchEvent(new Event('peerjs-ready'))" onerror="window.__peerJsFailed=true;window.dispatchEvent(new Event('peerjs-failed'))"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --success: #16a34a;
+      --success-soft: #dcfce7;
+      --warn: #d97706;
+      --warn-soft: #fef3c7;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .cd-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .cd-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .cd-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .cd-brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .cd-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .cd-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .cd-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text-muted);
+    }
+
+    .cd-status-pill .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+
+    .cd-status-pill.online { background: var(--success-soft); color: #166534; border-color: #bbf7d0; }
+    .cd-status-pill.online .dot { background: var(--success); }
+    .cd-status-pill.connecting { background: var(--warn-soft); color: #92400e; border-color: #fde68a; }
+    .cd-status-pill.connecting .dot { background: var(--warn); }
+    .cd-status-pill.offline { background: var(--danger-soft); color: #991b1b; border-color: #fecaca; }
+    .cd-status-pill.offline .dot { background: var(--danger); }
+
+    .cd-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .cd-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .cd-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 16px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .cd-card-head-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cd-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .cd-badge-send { background: #dbeafe; color: #1e40af; }
+    .cd-badge-recv { background: #dcfce7; color: #166534; }
+
+    .cd-card-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .cd-card-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Buttons */
+    .cd-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.14s, border-color 0.14s, transform 0.08s;
+      white-space: nowrap;
+    }
+
+    .cd-btn:hover:not(:disabled) { background: var(--surface-alt); border-color: #94a3b8; }
+    .cd-btn:active:not(:disabled) { transform: translateY(1px); }
+    .cd-btn:disabled { opacity: 0.48; cursor: not-allowed; }
+    .cd-btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .cd-btn-primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
+    .cd-btn-success { background: #15803d; border-color: #15803d; color: #fff; }
+    .cd-btn-success:hover:not(:disabled) { background: #166534; border-color: #166534; }
+    .cd-btn-danger { color: var(--danger); border-color: #fecaca; background: #fff5f5; }
+    .cd-btn-danger:hover:not(:disabled) { background: var(--danger-soft); border-color: #fca5a5; }
+    .cd-btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    /* Dropzone */
+    .cd-dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface-alt);
+      padding: 26px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .cd-dropzone:hover,
+    .cd-dropzone.drag-over {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .cd-dropzone-icon {
+      font-size: 28px;
+      margin-bottom: 6px;
+    }
+
+    .cd-dropzone-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .cd-dropzone-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Custom / Generated Code Box */
+    .cd-code-panel {
+      background: linear-gradient(135deg, #eff6ff, #f8fafc);
+      border: 1px solid #bfdbfe;
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .cd-code-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .cd-big-code {
+      font-family: var(--font-mono);
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: 0.22em;
+      color: #1e3a8a;
+      background: #fff;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 6px 14px;
+      user-select: all;
+    }
+
+    .cd-custom-code-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .cd-input {
+      padding: 7px 10px;
+      font-size: 13px;
+      font-family: inherit;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: #fff;
+      color: var(--text);
+      outline: none;
+    }
+
+    .cd-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+
+    /* 4-Digit OTP Receiver Input */
+    .cd-otp-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 16px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .cd-otp-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .cd-otp-boxes {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .cd-otp-digit {
+      width: 54px;
+      height: 62px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 28px;
+      font-weight: 800;
+      border: 2px solid var(--border-strong);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .cd-otp-digit:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .cd-otp-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 100%;
+    }
+
+    /* File List */
+    .cd-file-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+
+    .cd-file-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .cd-file-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .cd-file-name {
+      font-size: 13px;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .cd-file-meta {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .cd-file-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .cd-progress-track {
+      height: 5px;
+      width: 100%;
+      background: #e2e8f0;
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .cd-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      transition: width 0.12s linear;
+    }
+
+    .cd-empty {
+      text-align: center;
+      padding: 20px 12px;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      background: var(--surface-alt);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+    }
+
+    .cd-recent-wrap {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .cd-recent-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .cd-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .cd-chip:hover { border-color: var(--primary); background: var(--primary-soft); }
+    .cd-chip code { font-family: var(--font-mono); font-weight: 700; color: var(--primary); }
+
+    .cd-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+    }
+
+    .cd-toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: #0f172a;
+      color: #fff;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: all 0.18s ease;
+      z-index: 80;
+    }
+
+    .cd-toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 860px) {
+      .cd-grid { grid-template-columns: 1fr; }
+      .cd-otp-digit { width: 48px; height: 56px; font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="cd-shell">
+    <header class="cd-topbar">
+      <div class="cd-brand">
+        <div class="cd-brand-icon" aria-hidden="true">4D</div>
+        <div>
+          <div class="cd-title">4-Digit Code File Drop</div>
+          <div class="cd-sub">Upload files → get a 4-digit code → enter code anywhere to download</div>
+        </div>
+      </div>
+      <div id="cdNetPill" class="cd-status-pill connecting" role="status" aria-live="polite">
+        <span class="dot"></span>
+        <span id="cdNetLabel">Connecting Live P2P...</span>
+      </div>
+    </header>
+
+    <main class="cd-grid">
+      <!-- LEFT: UPLOAD & GENERATE 4-DIGIT CODE -->
+      <section class="cd-card" aria-label="Upload files and generate 4-digit code">
+        <div class="cd-card-head">
+          <div class="cd-card-head-left">
+            <span class="cd-badge cd-badge-send">Send / Upload</span>
+            <span class="cd-card-title">Upload Files &amp; Generate Code</span>
+          </div>
+          <button id="cdBtnClearShare" class="cd-btn cd-btn-sm cd-btn-danger" disabled>Clear</button>
+        </div>
+
+        <div class="cd-card-body">
+          <div id="cdDropzone" class="cd-dropzone" tabindex="0" role="button" aria-label="Click or drag files here to upload">
+            <div class="cd-dropzone-icon">📁</div>
+            <div class="cd-dropzone-title">Drop files here or click to browse</div>
+            <div class="cd-dropzone-sub">Any file type (.xlsx, .txt, .csv, .pdf, .zip, images) · Multiple files supported</div>
+            <input id="cdFileInput" type="file" multiple hidden />
+          </div>
+
+          <div class="cd-custom-code-wrap">
+            <label for="cdCustomCode" style="font-size:12px;font-weight:600;color:var(--text-muted);">Code:</label>
+            <input id="cdCustomCode" class="cd-input" type="text" inputmode="numeric" maxlength="4" placeholder="Auto 4-digit" style="width:110px;font-family:var(--font-mono);text-align:center;font-weight:700;" />
+            <button id="cdBtnNewCode" class="cd-btn cd-btn-sm" title="Generate a random 4-digit code">🎲 New Code</button>
+            <button id="cdBtnApplyCode" class="cd-btn cd-btn-sm cd-btn-primary">Apply Code</button>
+          </div>
+
+          <div id="cdActiveShareBox" class="cd-code-panel" style="display:none;">
+            <div class="cd-code-row">
+              <div>
+                <div style="font-size:11.5px;font-weight:700;color:#1e40af;text-transform:uppercase;">Your 4-Digit Share Code</div>
+                <div id="cdGeneratedCode" class="cd-big-code">----</div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:6px;">
+                <button id="cdBtnCopyCode" class="cd-btn cd-btn-sm cd-btn-primary">📋 Copy Code</button>
+                <button id="cdBtnCopyLink" class="cd-btn cd-btn-sm">🔗 Copy Direct Link</button>
+              </div>
+            </div>
+            <div id="cdShareMeta" style="font-size:12px;color:#1e3a8a;font-weight:500;">Waiting for files...</div>
+          </div>
+
+          <div id="cdSendFileList" class="cd-file-list">
+            <div class="cd-empty">No files added yet. Upload files above to generate a 4-digit download code.</div>
+          </div>
+
+          <div class="cd-note">
+            <strong>How live sharing works:</strong> Files are saved to your <strong>Local Browser Vault</strong> (instant offline/refresh access) AND shared via <strong>encrypted Live P2P (WebRTC)</strong> across devices on GitHub Pages. Keep this tab open while another device downloads.
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: ENTER 4-DIGIT CODE & DOWNLOAD -->
+      <section class="cd-card" aria-label="Enter 4-digit code to download">
+        <div class="cd-card-head">
+          <div class="cd-card-head-left">
+            <span class="cd-badge cd-badge-recv">Code / Download</span>
+            <span class="cd-card-title">Enter 4-Digit Code</span>
+          </div>
+          <button id="cdBtnDownloadAll" class="cd-btn cd-btn-sm cd-btn-success" style="display:none;">⬇ Download All (.zip)</button>
+        </div>
+
+        <div class="cd-card-body">
+          <div class="cd-otp-wrap">
+            <div class="cd-otp-label">Type or paste the 4-digit code to fetch files</div>
+            <div id="cdOtpBoxes" class="cd-otp-boxes">
+              <input class="cd-otp-digit" type="text" inputmode="numeric" maxlength="1" aria-label="Code digit 1" />
+              <input class="cd-otp-digit" type="text" inputmode="numeric" maxlength="1" aria-label="Code digit 2" />
+              <input class="cd-otp-digit" type="text" inputmode="numeric" maxlength="1" aria-label="Code digit 3" />
+              <input class="cd-otp-digit" type="text" inputmode="numeric" maxlength="1" aria-label="Code digit 4" />
+            </div>
+            <div class="cd-otp-actions">
+              <button id="cdBtnFetchCode" class="cd-btn cd-btn-primary">🔍 Find &amp; Load Files</button>
+              <button id="cdBtnClearCode" class="cd-btn">Clear</button>
+            </div>
+            <div id="cdRecvStatus" style="font-size:12px;color:var(--text-muted);text-align:center;">Enter a 4-digit code (e.g. 4829) to download files.</div>
+          </div>
+
+          <div id="cdRecvFileList" class="cd-file-list">
+            <div class="cd-empty">Files for your entered code will appear here for 1-click download.</div>
+          </div>
+
+          <div class="cd-recent-wrap">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span style="font-size:12px;font-weight:700;color:var(--text-muted);">Saved in This Browser (Local Vault)</span>
+              <button id="cdBtnRefreshVault" class="cd-btn cd-btn-sm">↻ Refresh</button>
+            </div>
+            <div id="cdRecentChips" class="cd-recent-chips">
+              <span style="font-size:12px;color:var(--text-muted);">No saved codes yet.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="cdToast" class="cd-toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================
+       * 1. UTILITIES & PURE-JS ZIP BUILDER
+       * ========================================================= */
+      const PEER_PREFIX = 'payledger-cd4-';
+      const CHUNK_SIZE = 64 * 1024;
+      const DB_NAME = 'CodeDropVaultDB_v1';
+      const DB_STORE = 'rooms';
+      const enc = new TextEncoder();
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatBytes(bytes) {
+        if (!bytes) return '0 B';
+        const units = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+        return (bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 1) + ' ' + units[i];
+      }
+
+      function random4Digit() {
+        return String(Math.floor(1000 + Math.random() * 9000));
+      }
+
+      function validCode(code) {
+        return /^\d{4}$/.test(String(code || '').trim());
+      }
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      }
+
+      const crcTable = (() => {
+        const t = new Uint32Array(256);
+        for (let i = 0; i < 256; i++) {
+          let c = i;
+          for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+          t[i] = c >>> 0;
+        }
+        return t;
+      })();
+
+      function crc32(bytes) {
+        let c = 0xffffffff;
+        for (let i = 0; i < bytes.length; i++) c = crcTable[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+        return (c ^ 0xffffffff) >>> 0;
+      }
+
+      function buildZipBlob(entries) {
+        const localParts = [];
+        const centralParts = [];
+        let offset = 0;
+
+        entries.forEach((entry) => {
+          const nameBytes = enc.encode(entry.name || 'file');
+          const data = entry.bytes instanceof Uint8Array ? entry.bytes : new Uint8Array(entry.bytes);
+          const crc = crc32(data);
+
+          const lh = new Uint8Array(30 + nameBytes.length);
+          const lv = new DataView(lh.buffer);
+          lv.setUint32(0, 0x04034b50, true);
+          lv.setUint16(4, 20, true);
+          lv.setUint16(6, 0x0800, true);
+          lv.setUint16(8, 0, true);
+          lv.setUint32(14, crc, true);
+          lv.setUint32(18, data.length, true);
+          lv.setUint32(22, data.length, true);
+          lv.setUint16(26, nameBytes.length, true);
+          lh.set(nameBytes, 30);
+
+          localParts.push(lh, data);
+
+          const ch = new Uint8Array(46 + nameBytes.length);
+          const cv = new DataView(ch.buffer);
+          cv.setUint32(0, 0x02014b50, true);
+          cv.setUint16(4, 20, true);
+          cv.setUint16(6, 20, true);
+          cv.setUint16(8, 0x0800, true);
+          cv.setUint16(10, 0, true);
+          cv.setUint32(16, crc, true);
+          cv.setUint32(20, data.length, true);
+          cv.setUint32(24, data.length, true);
+          cv.setUint16(28, nameBytes.length, true);
+          cv.setUint32(42, offset, true);
+          ch.set(nameBytes, 46);
+
+          centralParts.push(ch);
+          offset += lh.length + data.length;
+        });
+
+        let centralSize = 0;
+        centralParts.forEach((p) => { centralSize += p.length; });
+        const eocd = new Uint8Array(22);
+        const ev = new DataView(eocd.buffer);
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(8, entries.length, true);
+        ev.setUint16(10, entries.length, true);
+        ev.setUint32(12, centralSize, true);
+        ev.setUint32(16, offset, true);
+
+        return new Blob([...localParts, ...centralParts, eocd], { type: 'application/zip' });
+      }
+
+      /* =========================================================
+       * 2. INDEXEDDB + MEMORY FALLBACK VAULT
+       * ========================================================= */
+      const memoryVault = new Map();
+
+      function openVaultDB() {
+        return new Promise((resolve, reject) => {
+          if (!('indexedDB' in window)) return reject(new Error('IndexedDB unavailable'));
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(DB_STORE)) {
+              db.createObjectStore(DB_STORE, { keyPath: 'code' });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function saveRoomToVault(room) {
+        memoryVault.set(room.code, room);
+        try {
+          const db = await openVaultDB();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(DB_STORE, 'readwrite');
+            tx.objectStore(DB_STORE).put(room);
+            tx.oncomplete = resolve;
+            tx.onerror = () => reject(tx.error);
+          });
+          db.close();
+        } catch {
+          // Memory fallback already saved
+        }
+      }
+
+      async function getRoomFromVault(code) {
+        if (memoryVault.has(code)) return memoryVault.get(code);
+        try {
+          const db = await openVaultDB();
+          const result = await new Promise((resolve, reject) => {
+            const tx = db.transaction(DB_STORE, 'readonly');
+            const req = tx.objectStore(DB_STORE).get(code);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+          });
+          db.close();
+          return result;
+        } catch {
+          return null;
+        }
+      }
+
+      async function listVaultRooms() {
+        const byCode = new Map(memoryVault);
+        try {
+          const db = await openVaultDB();
+          const all = await new Promise((resolve, reject) => {
+            const tx = db.transaction(DB_STORE, 'readonly');
+            const req = tx.objectStore(DB_STORE).getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => reject(req.error);
+          });
+          db.close();
+          all.forEach((r) => byCode.set(r.code, r));
+        } catch {
+          // Ignore
+        }
+        return Array.from(byCode.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      }
+
+      async function deleteRoomFromVault(code) {
+        memoryVault.delete(code);
+        try {
+          const db = await openVaultDB();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(DB_STORE, 'readwrite');
+            tx.objectStore(DB_STORE).delete(code);
+            tx.oncomplete = resolve;
+            tx.onerror = () => reject(tx.error);
+          });
+          db.close();
+        } catch {
+          // Ignore
+        }
+      }
+
+      /* =========================================================
+       * 3. DOM & STATE
+       * ========================================================= */
+      const el = {
+        netPill: document.getElementById('cdNetPill'),
+        netLabel: document.getElementById('cdNetLabel'),
+        dropzone: document.getElementById('cdDropzone'),
+        fileInput: document.getElementById('cdFileInput'),
+        customCode: document.getElementById('cdCustomCode'),
+        btnNewCode: document.getElementById('cdBtnNewCode'),
+        btnApplyCode: document.getElementById('cdBtnApplyCode'),
+        btnClearShare: document.getElementById('cdBtnClearShare'),
+        activeShareBox: document.getElementById('cdActiveShareBox'),
+        generatedCode: document.getElementById('cdGeneratedCode'),
+        btnCopyCode: document.getElementById('cdBtnCopyCode'),
+        btnCopyLink: document.getElementById('cdBtnCopyLink'),
+        shareMeta: document.getElementById('cdShareMeta'),
+        sendFileList: document.getElementById('cdSendFileList'),
+        otpInputs: Array.from(document.querySelectorAll('#cdOtpBoxes .cd-otp-digit')),
+        btnFetchCode: document.getElementById('cdBtnFetchCode'),
+        btnClearCode: document.getElementById('cdBtnClearCode'),
+        recvStatus: document.getElementById('cdRecvStatus'),
+        recvFileList: document.getElementById('cdRecvFileList'),
+        btnDownloadAll: document.getElementById('cdBtnDownloadAll'),
+        recentChips: document.getElementById('cdRecentChips'),
+        btnRefreshVault: document.getElementById('cdBtnRefreshVault'),
+        toast: document.getElementById('cdToast')
+      };
+
+      const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('codedrop-v1-channel') : null;
+
+      const state = {
+        sendCode: '',
+        sendFiles: [], // { name, size, type, lastModified, buffer }
+        sendDownloads: 0,
+        senderPeer: null,
+        recvPeer: null,
+        recvConn: null,
+        recvCode: '',
+        recvSource: '', // 'vault' | 'p2p'
+        recvFiles: [], // { idx, name, size, type, buffer? }
+        pendingDownloads: new Map() // idx -> { resolve, reject, chunks, received, totalChunks, size, type, name }
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2600);
+      }
+
+      function setNetStatus(mode, text) {
+        el.netPill.className = 'cd-status-pill ' + mode;
+        el.netLabel.textContent = text;
+      }
+
+      function updateNetIndicator() {
+        if (window.__peerJsFailed || typeof window.Peer === 'undefined') {
+          if (window.__peerJsFailed) setNetStatus('offline', 'Local Vault Only (P2P Offline)');
+          else setNetStatus('connecting', 'Loading Live P2P...');
+          return;
+        }
+        if (state.senderPeer && !state.senderPeer.destroyed && state.senderPeer.open) {
+          setNetStatus('online', `Live P2P Active · Code ${state.sendCode}`);
+        } else {
+          setNetStatus('online', 'Live P2P Ready · Local Vault Active');
+        }
+      }
+
+      window.addEventListener('peerjs-ready', () => {
+        updateNetIndicator();
+        if (state.sendFiles.length && state.sendCode && (!state.senderPeer || state.senderPeer.destroyed)) {
+          startSenderPeer(state.sendCode, false);
+        }
+      });
+      window.addEventListener('peerjs-failed', updateNetIndicator);
+
+      /* =========================================================
+       * 4. SENDER: UPLOAD, CODE GENERATION & PEERJS HOSTING
+       * ========================================================= */
+      function destroySenderPeer() {
+        if (state.senderPeer) {
+          try { state.senderPeer.destroy(); } catch {}
+          state.senderPeer = null;
+        }
+      }
+
+      async function sendBufferInChunks(conn, idx, file) {
+        const buf = file.buffer;
+        const totalChunks = Math.max(1, Math.ceil(buf.byteLength / CHUNK_SIZE));
+        conn.send({
+          kind: 'file-start',
+          idx,
+          name: file.name,
+          size: file.size,
+          type: file.type || 'application/octet-stream',
+          totalChunks
+        });
+
+        for (let seq = 0; seq < totalChunks; seq++) {
+          const start = seq * CHUNK_SIZE;
+          const end = Math.min(buf.byteLength, start + CHUNK_SIZE);
+          const slice = buf.slice(start, end);
+
+          if (conn.dataChannel && conn.dataChannel.bufferedAmount > 4 * 1024 * 1024) {
+            await new Promise((r) => setTimeout(r, 25));
+          }
+          conn.send({ kind: 'file-chunk', idx, seq, data: slice });
+        }
+
+        conn.send({ kind: 'file-end', idx });
+        state.sendDownloads++;
+        updateShareMeta();
+      }
+
+      function startSenderPeer(code, allowAutoRotate) {
+        destroySenderPeer();
+        updateNetIndicator();
+        if (typeof window.Peer === 'undefined') return;
+
+        const peer = new window.Peer(PEER_PREFIX + code, {
+          debug: 0,
+          config: {
+            iceServers: [
+              { urls: 'stun:stun.l.google.com:19302' },
+              { urls: 'stun:stun1.l.google.com:19302' }
+            ]
+          }
+        });
+        state.senderPeer = peer;
+
+        peer.on('open', () => {
+          updateNetIndicator();
+          updateShareMeta();
+        });
+
+        peer.on('connection', (conn) => {
+          conn.on('open', () => {
+            conn.send({
+              kind: 'manifest',
+              code: state.sendCode,
+              createdAt: Date.now(),
+              files: state.sendFiles.map((f, idx) => ({
+                idx,
+                name: f.name,
+                size: f.size,
+                type: f.type
+              }))
+            });
+          });
+
+          conn.on('data', (msg) => {
+            if (!msg || typeof msg !== 'object') return;
+            if (msg.kind === 'request-file') {
+              const file = state.sendFiles[msg.idx];
+              if (file) {
+                sendBufferInChunks(conn, msg.idx, file).catch(() => {});
+              } else {
+                conn.send({ kind: 'file-error', idx: msg.idx, message: 'File not found' });
+              }
+            }
+          });
+        });
+
+        peer.on('error', (err) => {
+          if (err && err.type === 'unavailable-id' && allowAutoRotate) {
+            const nextCode = random4Digit();
+            if (nextCode !== code) {
+              rotateSendCode(nextCode, true);
+              showToast(`Code ${code} was busy online — switched to ${nextCode}`);
+            }
+            return;
+          }
+          updateNetIndicator();
+        });
+      }
+
+      async function rotateSendCode(newCode, allowAutoRotate) {
+        const oldCode = state.sendCode;
+        state.sendCode = newCode;
+        el.customCode.value = newCode;
+        el.generatedCode.textContent = newCode;
+        if (oldCode && oldCode !== newCode) {
+          await deleteRoomFromVault(oldCode);
+        }
+        await persistAndPublishSendRoom(allowAutoRotate);
+      }
+
+      async function persistAndPublishSendRoom(allowAutoRotate) {
+        if (!state.sendFiles.length) return;
+        if (!validCode(state.sendCode)) state.sendCode = random4Digit();
+
+        const room = {
+          code: state.sendCode,
+          createdAt: Date.now(),
+          files: state.sendFiles
+        };
+        await saveRoomToVault(room);
+        if (bc) bc.postMessage({ kind: 'room-updated', code: state.sendCode });
+        startSenderPeer(state.sendCode, allowAutoRotate);
+        renderSendUI();
+        refreshRecentVault();
+      }
+
+      function updateShareMeta() {
+        const totalSize = state.sendFiles.reduce((sum, f) => sum + f.size, 0);
+        const p2pText = (state.senderPeer && state.senderPeer.open)
+          ? 'Live P2P Online'
+          : 'Saved in Local Vault';
+        el.shareMeta.textContent = `${state.sendFiles.length} file(s) · ${formatBytes(totalSize)} · ${p2pText} · ${state.sendDownloads} download(s)`;
+      }
+
+      function renderSendUI() {
+        const hasFiles = state.sendFiles.length > 0;
+        el.btnClearShare.disabled = !hasFiles;
+        el.activeShareBox.style.display = hasFiles ? 'flex' : 'none';
+        if (hasFiles) {
+          el.generatedCode.textContent = state.sendCode;
+          el.customCode.value = state.sendCode;
+          updateShareMeta();
+        }
+
+        if (!hasFiles) {
+          el.sendFileList.innerHTML = '<div class="cd-empty">No files added yet. Upload files above to generate a 4-digit download code.</div>';
+          return;
+        }
+
+        el.sendFileList.innerHTML = state.sendFiles.map((f, idx) => `
+          <div class="cd-file-item">
+            <div class="cd-file-info">
+              <div class="cd-file-name" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</div>
+              <div class="cd-file-meta">${formatBytes(f.size)} · ${escapeHtml(f.type || 'file')}</div>
+            </div>
+            <div class="cd-file-actions">
+              <button class="cd-btn cd-btn-sm cd-btn-danger" data-remove-idx="${idx}" title="Remove file">✕</button>
+            </div>
+          </div>
+        `).join('');
+
+        el.sendFileList.querySelectorAll('[data-remove-idx]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const idx = Number(btn.getAttribute('data-remove-idx'));
+            state.sendFiles.splice(idx, 1);
+            if (!state.sendFiles.length) {
+              await clearSenderShare();
+            } else {
+              await persistAndPublishSendRoom(false);
+            }
+          });
+        });
+      }
+
+      async function addFilesToShare(fileList) {
+        const incoming = Array.from(fileList || []);
+        if (!incoming.length) return;
+        const loaded = [];
+        for (const f of incoming) {
+          const buffer = await f.arrayBuffer();
+          loaded.push({
+            name: f.name,
+            size: f.size,
+            type: f.type || 'application/octet-stream',
+            lastModified: f.lastModified || Date.now(),
+            buffer
+          });
+        }
+        state.sendFiles.push(...loaded);
+
+        const customVal = el.customCode.value.trim();
+        const useCustom = validCode(customVal);
+        if (!validCode(state.sendCode)) {
+          state.sendCode = useCustom ? customVal : random4Digit();
+        }
+        await persistAndPublishSendRoom(!useCustom);
+        showToast(`Ready! Share code: ${state.sendCode}`);
+      }
+
+      async function clearSenderShare() {
+        const old = state.sendCode;
+        state.sendFiles = [];
+        state.sendCode = '';
+        state.sendDownloads = 0;
+        el.customCode.value = '';
+        destroySenderPeer();
+        if (old) await deleteRoomFromVault(old);
+        if (bc) bc.postMessage({ kind: 'room-deleted', code: old });
+        renderSendUI();
+        refreshRecentVault();
+        updateNetIndicator();
+        showToast('Cleared shared files');
+      }
+
+      el.dropzone.addEventListener('click', () => { el.fileInput.value = ''; el.fileInput.click(); });
+      el.dropzone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.fileInput.click(); }
+      });
+      el.dropzone.addEventListener('dragover', (e) => { e.preventDefault(); el.dropzone.classList.add('drag-over'); });
+      el.dropzone.addEventListener('dragleave', () => el.dropzone.classList.remove('drag-over'));
+      el.dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        el.dropzone.classList.remove('drag-over');
+        if (e.dataTransfer?.files?.length) addFilesToShare(e.dataTransfer.files);
+      });
+      el.fileInput.addEventListener('change', (e) => addFilesToShare(e.target.files));
+
+      el.btnNewCode.addEventListener('click', async () => {
+        const code = random4Digit();
+        el.customCode.value = code;
+        if (state.sendFiles.length) {
+          await rotateSendCode(code, true);
+          showToast(`New 4-digit code: ${code}`);
+        }
+      });
+
+      el.btnApplyCode.addEventListener('click', async () => {
+        const code = el.customCode.value.trim();
+        if (!validCode(code)) {
+          showToast('Please enter a valid 4-digit numeric code (e.g. 4829)');
+          el.customCode.focus();
+          return;
+        }
+        if (state.sendFiles.length) {
+          await rotateSendCode(code, false);
+          showToast(`Applied custom code: ${code}`);
+        } else {
+          state.sendCode = code;
+          showToast(`Code ${code} pre-selected — now drop files`);
+        }
+      });
+
+      el.btnClearShare.addEventListener('click', clearSenderShare);
+
+      el.btnCopyCode.addEventListener('click', async () => {
+        if (!state.sendCode) return;
+        try {
+          await navigator.clipboard.writeText(state.sendCode);
+          showToast(`Copied code ${state.sendCode}`);
+        } catch {
+          showToast(`Code: ${state.sendCode}`);
+        }
+      });
+
+      el.btnCopyLink.addEventListener('click', async () => {
+        if (!state.sendCode) return;
+        const url = new URL(window.location.href);
+        url.searchParams.set('code', state.sendCode);
+        try {
+          await navigator.clipboard.writeText(url.toString());
+          showToast('Copied direct download link!');
+        } catch {
+          showToast(url.toString());
+        }
+      });
+
+      /* =========================================================
+       * 5. RECEIVER: 4-DIGIT OTP INPUT, LOOKUP & DOWNLOAD
+       * ========================================================= */
+      function getOtpCode() {
+        return el.otpInputs.map((inp) => inp.value.trim()).join('');
+      }
+
+      function setOtpCode(code) {
+        const clean = String(code || '').replace(/\D/g, '').slice(0, 4);
+        el.otpInputs.forEach((inp, i) => { inp.value = clean[i] || ''; });
+      }
+
+      el.otpInputs.forEach((inp, idx) => {
+        inp.addEventListener('input', () => {
+          const digit = inp.value.replace(/\D/g, '').slice(-1);
+          inp.value = digit;
+          if (digit && idx < 3) el.otpInputs[idx + 1].focus();
+          if (validCode(getOtpCode())) fetchByCode(getOtpCode());
+        });
+
+        inp.addEventListener('keydown', (e) => {
+          if (e.key === 'Backspace' && !inp.value && idx > 0) {
+            el.otpInputs[idx - 1].focus();
+          } else if (e.key === 'Enter') {
+            fetchByCode(getOtpCode());
+          }
+        });
+
+        inp.addEventListener('paste', (e) => {
+          const pasted = (e.clipboardData || window.clipboardData).getData('text');
+          const digits = String(pasted || '').replace(/\D/g, '').slice(0, 4);
+          if (digits) {
+            e.preventDefault();
+            setOtpCode(digits);
+            if (validCode(digits)) fetchByCode(digits);
+          }
+        });
+      });
+
+      function destroyRecvPeer() {
+        state.pendingDownloads.forEach((p) => p.reject(new Error('Disconnected')));
+        state.pendingDownloads.clear();
+        if (state.recvConn) {
+          try { state.recvConn.close(); } catch {}
+          state.recvConn = null;
+        }
+        if (state.recvPeer) {
+          try { state.recvPeer.destroy(); } catch {}
+          state.recvPeer = null;
+        }
+      }
+
+      function renderRecvFiles() {
+        const files = state.recvFiles;
+        el.btnDownloadAll.style.display = files.length > 1 ? 'inline-flex' : 'none';
+
+        if (!files.length) {
+          el.recvFileList.innerHTML = '<div class="cd-empty">No files found for this code yet.</div>';
+          return;
+        }
+
+        const badgeText = state.recvSource === 'vault' ? 'Local Vault' : 'Live P2P';
+        el.recvFileList.innerHTML = files.map((f, i) => `
+          <div class="cd-file-item" data-recv-row="${i}">
+            <div class="cd-file-info">
+              <div class="cd-file-name" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</div>
+              <div class="cd-file-meta">${formatBytes(f.size)} · ${badgeText}</div>
+              <div class="cd-progress-track" id="cdProgTrack-${i}" style="display:none;">
+                <div class="cd-progress-fill" id="cdProgFill-${i}"></div>
+              </div>
+            </div>
+            <div class="cd-file-actions">
+              <button class="cd-btn cd-btn-sm cd-btn-success" data-dl-idx="${i}">⬇ Download</button>
+            </div>
+          </div>
+        `).join('');
+
+        el.recvFileList.querySelectorAll('[data-dl-idx]').forEach((btn) => {
+          btn.addEventListener('click', () => downloadReceivedFile(Number(btn.getAttribute('data-dl-idx'))));
+        });
+      }
+
+      async function obtainFileBuffer(rowIdx) {
+        const file = state.recvFiles[rowIdx];
+        if (!file) throw new Error('File missing');
+        if (file.buffer) return file.buffer;
+
+        if (!state.recvConn || !state.recvConn.open) {
+          throw new Error('Sender disconnected. Ask sender to keep their tab open.');
+        }
+
+        const track = document.getElementById(`cdProgTrack-${rowIdx}`);
+        const fill = document.getElementById(`cdProgFill-${rowIdx}`);
+        if (track) track.style.display = 'block';
+        if (fill) fill.style.width = '4%';
+
+        return new Promise((resolve, reject) => {
+          state.pendingDownloads.set(file.idx, {
+            rowIdx,
+            resolve,
+            reject,
+            chunks: [],
+            received: 0,
+            totalChunks: 1,
+            size: file.size,
+            type: file.type,
+            name: file.name
+          });
+          state.recvConn.send({ kind: 'request-file', idx: file.idx });
+        });
+      }
+
+      async function downloadReceivedFile(rowIdx) {
+        const file = state.recvFiles[rowIdx];
+        if (!file) return;
+        try {
+          const buf = await obtainFileBuffer(rowIdx);
+          file.buffer = buf;
+          triggerDownload(new Blob([buf], { type: file.type || 'application/octet-stream' }), file.name);
+          showToast(`Downloaded ${file.name}`);
+        } catch (err) {
+          showToast('Download failed: ' + err.message);
+        }
+      }
+
+      el.btnDownloadAll.addEventListener('click', async () => {
+        if (!state.recvFiles.length) return;
+        el.btnDownloadAll.disabled = true;
+        try {
+          const entries = [];
+          for (let i = 0; i < state.recvFiles.length; i++) {
+            const buf = await obtainFileBuffer(i);
+            state.recvFiles[i].buffer = buf;
+            entries.push({ name: state.recvFiles[i].name, bytes: new Uint8Array(buf) });
+          }
+          const zipBlob = buildZipBlob(entries);
+          triggerDownload(zipBlob, `CodeDrop_${state.recvCode || 'files'}.zip`);
+          showToast(`Downloaded ${entries.length} files as ZIP`);
+        } catch (err) {
+          showToast('ZIP download failed: ' + err.message);
+        } finally {
+          el.btnDownloadAll.disabled = false;
+        }
+      });
+
+      function handleIncomingP2PData(msg) {
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.kind === 'manifest') {
+          state.recvSource = 'p2p';
+          state.recvFiles = (msg.files || []).map((f) => ({
+            idx: f.idx,
+            name: f.name,
+            size: f.size,
+            type: f.type
+          }));
+          el.recvStatus.textContent = `Live P2P connected for code ${state.recvCode} — ${state.recvFiles.length} file(s) ready!`;
+          renderRecvFiles();
+          return;
+        }
+
+        const pending = state.pendingDownloads.get(msg.idx);
+        if (!pending) return;
+
+        if (msg.kind === 'file-start') {
+          pending.totalChunks = msg.totalChunks || 1;
+          pending.chunks = new Array(pending.totalChunks);
+        } else if (msg.kind === 'file-chunk') {
+          pending.chunks[msg.seq] = new Uint8Array(msg.data);
+          pending.received++;
+          const pct = Math.min(99, Math.round((pending.received / pending.totalChunks) * 100));
+          const fill = document.getElementById(`cdProgFill-${pending.rowIdx}`);
+          if (fill) fill.style.width = pct + '%';
+        } else if (msg.kind === 'file-end') {
+          const totalLen = pending.chunks.reduce((s, c) => s + (c ? c.length : 0), 0);
+          const merged = new Uint8Array(totalLen);
+          let off = 0;
+          pending.chunks.forEach((c) => { if (c) { merged.set(c, off); off += c.length; } });
+          const fill = document.getElementById(`cdProgFill-${pending.rowIdx}`);
+          if (fill) fill.style.width = '100%';
+          state.pendingDownloads.delete(msg.idx);
+          pending.resolve(merged.buffer);
+        } else if (msg.kind === 'file-error') {
+          state.pendingDownloads.delete(msg.idx);
+          pending.reject(new Error(msg.message || 'Transfer error'));
+        }
+      }
+
+      async function fetchByCode(code) {
+        if (!validCode(code)) {
+          showToast('Enter a valid 4-digit code');
+          return;
+        }
+        destroyRecvPeer();
+        state.recvCode = code;
+        state.recvFiles = [];
+        el.btnDownloadAll.style.display = 'none';
+        el.recvStatus.textContent = `Checking Local Vault & Live P2P for code ${code}...`;
+
+        // 1. Check Local Vault first
+        const localRoom = await getRoomFromVault(code);
+        if (localRoom && localRoom.files && localRoom.files.length) {
+          state.recvSource = 'vault';
+          state.recvFiles = localRoom.files.map((f, idx) => ({
+            idx,
+            name: f.name,
+            size: f.size,
+            type: f.type,
+            buffer: f.buffer
+          }));
+          el.recvStatus.textContent = `Found ${state.recvFiles.length} file(s) in Local Browser Vault for code ${code}.`;
+          renderRecvFiles();
+          return;
+        }
+
+        // 2. Try Live P2P via PeerJS
+        if (typeof window.Peer === 'undefined') {
+          el.recvStatus.textContent = `No local files for ${code}, and Live P2P is unavailable offline.`;
+          renderRecvFiles();
+          return;
+        }
+
+        el.recvStatus.textContent = `Connecting via Live P2P to code ${code}...`;
+        el.recvFileList.innerHTML = '<div class="cd-empty">Connecting to sender device...</div>';
+
+        const rPeer = new window.Peer(undefined, {
+          debug: 0,
+          config: {
+            iceServers: [
+              { urls: 'stun:stun.l.google.com:19302' },
+              { urls: 'stun:stun1.l.google.com:19302' }
+            ]
+          }
+        });
+        state.recvPeer = rPeer;
+
+        let settled = false;
+        const timeoutId = setTimeout(() => {
+          if (!settled) {
+            el.recvStatus.textContent = `No active sender found for code ${code}. Ask the sender to keep their upload page open.`;
+            el.recvFileList.innerHTML = '<div class="cd-empty">Code not found or sender is offline.</div>';
+            destroyRecvPeer();
+          }
+        }, 10000);
+
+        rPeer.on('open', () => {
+          const conn = rPeer.connect(PEER_PREFIX + code, { reliable: true });
+          state.recvConn = conn;
+          conn.on('open', () => {
+            settled = true;
+            clearTimeout(timeoutId);
+          });
+          conn.on('data', handleIncomingP2PData);
+          conn.on('close', () => {
+            if (!settled) {
+              clearTimeout(timeoutId);
+              el.recvStatus.textContent = `Connection closed for code ${code}.`;
+            }
+          });
+          conn.on('error', () => {
+            if (!settled) {
+              clearTimeout(timeoutId);
+              el.recvStatus.textContent = `Could not connect to code ${code}.`;
+            }
+          });
+        });
+
+        rPeer.on('error', () => {
+          if (!settled) {
+            clearTimeout(timeoutId);
+            el.recvStatus.textContent = `No active sender found for code ${code}.`;
+            el.recvFileList.innerHTML = '<div class="cd-empty">Code not found or sender is offline.</div>';
+          }
+        });
+      }
+
+      el.btnFetchCode.addEventListener('click', () => fetchByCode(getOtpCode()));
+      el.btnClearCode.addEventListener('click', () => {
+        destroyRecvPeer();
+        setOtpCode('');
+        state.recvCode = '';
+        state.recvFiles = [];
+        el.btnDownloadAll.style.display = 'none';
+        el.recvStatus.textContent = 'Enter a 4-digit code (e.g. 4829) to download files.';
+        el.recvFileList.innerHTML = '<div class="cd-empty">Files for your entered code will appear here for 1-click download.</div>';
+        el.otpInputs[0].focus();
+      });
+
+      /* =========================================================
+       * 6. RECENT LOCAL VAULT & BROADCAST SYNC
+       * ========================================================= */
+      async function refreshRecentVault() {
+        const rooms = await listVaultRooms();
+        if (!rooms.length) {
+          el.recentChips.innerHTML = '<span style="font-size:12px;color:var(--text-muted);">No saved codes yet.</span>';
+          return;
+        }
+        el.recentChips.innerHTML = rooms.slice(0, 12).map((r) => `
+          <button class="cd-chip" data-vault-code="${escapeHtml(r.code)}" title="Load files for code ${escapeHtml(r.code)}">
+            <code>${escapeHtml(r.code)}</code>
+            <span>${r.files.length} file(s)</span>
+          </button>
+        `).join('');
+
+        el.recentChips.querySelectorAll('[data-vault-code]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const c = btn.getAttribute('data-vault-code');
+            setOtpCode(c);
+            fetchByCode(c);
+          });
+        });
+      }
+
+      el.btnRefreshVault.addEventListener('click', refreshRecentVault);
+
+      if (bc) {
+        bc.addEventListener('message', (ev) => {
+          refreshRecentVault();
+          if (ev.data && ev.data.code && ev.data.code === state.recvCode) {
+            fetchByCode(state.recvCode);
+          }
+        });
+      }
+
+      /* =========================================================
+       * 7. INIT & URL ?code=XXXX SUPPORT
+       * ========================================================= */
+      async function init() {
+        updateNetIndicator();
+        await refreshRecentVault();
+        const urlCode = new URLSearchParams(window.location.search).get('code');
+        if (validCode(urlCode)) {
+          setOtpCode(urlCode);
+          fetchByCode(urlCode);
+        }
+      }
+
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+      else init();
+    })();
+  </script>
+</body>
+</html>
