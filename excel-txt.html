@@ -1,0 +1,3522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Excel ↔ TXT Converter &amp; Editor</title>
+  <script async src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" onload="window.__xlsxLoaded=true;var b=document.getElementById('engineBadge');if(b)b.textContent='Engine: SheetJS + Built-in Fallback';" onerror="window.__xlsxLoadFailed=true"></script>
+  <style>
+:root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --success: #16a34a;
+      --success-soft: #dcfce7;
+      --warn: #d97706;
+      --warn-soft: #fef3c7;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --radius: 10px;
+      --radius-sm: 7px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', Consolas, monospace;
+      --row-h: 32px;
+      --left-pane: 50%;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      min-height: 540px;
+      padding: 10px 12px;
+      gap: 8px;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 9px 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    /* Sync Status Pill */
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .sync-pill .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .sync-pill.synced { background: var(--success-soft); color: #166534; border-color: #bbf7d0; }
+    .sync-pill.synced .dot { background: var(--success); }
+    .sync-pill.updating { background: var(--warn-soft); color: #92400e; border-color: #fde68a; }
+    .sync-pill.updating .dot { background: var(--warn); }
+    .sync-pill.error { background: var(--danger-soft); color: #991b1b; border-color: #fecaca; }
+    .sync-pill.error .dot { background: var(--danger); }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 7px 10px;
+      box-shadow: var(--shadow);
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .divider {
+      width: 1px;
+      height: 20px;
+      background: var(--border);
+      margin: 0 2px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      font-family: inherit;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) { background: var(--surface-alt); border-color: #94a3b8; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
+
+    .btn-success { background: #15803d; border-color: #15803d; color: #fff; }
+    .btn-success:hover:not(:disabled) { background: #166534; border-color: #166534; }
+
+    .btn-danger { color: var(--danger); border-color: #fecaca; background: #fff5f5; }
+    .btn-danger:hover:not(:disabled) { background: var(--danger-soft); border-color: #fca5a5; }
+
+    .btn-sm { padding: 4px 8px; font-size: 11.5px; }
+
+    /* Color Swatches */
+    .color-palette {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 6px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .swatch-btn {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      border: 1px solid rgba(15, 23, 42, 0.22);
+      cursor: pointer;
+      padding: 0;
+      display: grid;
+      place-items: center;
+      font-size: 10px;
+      line-height: 1;
+    }
+    .swatch-btn:hover { transform: scale(1.12); }
+
+    /* Separator Control */
+    .sep-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 2px 7px;
+      font-size: 12px;
+    }
+
+    .sep-control label { color: var(--text-muted); font-weight: 600; }
+
+    .sep-input {
+      width: 60px;
+      padding: 3px 5px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      background: #fff;
+      color: var(--text);
+      text-align: center;
+    }
+
+    .escape-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Warning Banner */
+    .notice-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--warn-soft);
+      border: 1px solid #fcd34d;
+      color: #78350f;
+      border-radius: var(--radius-sm);
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+    .notice-banner.visible { display: flex; }
+
+    /* Resizable Split Workspace */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      gap: 0;
+    }
+
+    .left-panel {
+      width: var(--left-pane);
+      min-width: 240px;
+    }
+
+    .right-panel {
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .split-divider {
+      width: 8px;
+      cursor: col-resize;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .split-divider::after {
+      content: '';
+      width: 3px;
+      height: 40px;
+      border-radius: 99px;
+      background: var(--border-strong);
+      transition: background 0.15s;
+    }
+
+    .split-divider:hover::after,
+    .split-divider.dragging::after {
+      background: var(--primary);
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px 12px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .panel-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      text-transform: uppercase;
+    }
+
+    .badge-excel { background: #dcfce7; color: #166534; }
+    .badge-txt { background: #dbeafe; color: #1e40af; }
+
+    .panel-title { font-size: 13px; font-weight: 600; }
+    .panel-meta { font-size: 11.5px; color: var(--text-muted); }
+
+    .sheet-select {
+      padding: 3px 7px;
+      font-size: 11.5px;
+      font-family: inherit;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .panel-subbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 5px 12px;
+      border-bottom: 1px solid var(--border);
+      background: #fff;
+    }
+
+    /* Virtualized Spreadsheet Grid */
+    .grid-container {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      position: relative;
+      background: #fff;
+    }
+
+    .grid-container.drag-over {
+      outline: 2px dashed var(--primary);
+      outline-offset: -4px;
+      background: var(--primary-soft);
+    }
+
+    .grid-header-row {
+      position: sticky;
+      top: 0;
+      z-index: 6;
+      display: flex;
+      background: #f1f5f9;
+      border-bottom: 1px solid var(--border-strong);
+      width: max-content;
+      min-width: 100%;
+    }
+
+    .grid-frozen-row {
+      position: sticky;
+      top: 28px;
+      z-index: 5;
+      background: #f8fafc;
+      border-bottom: 2px solid var(--border-strong);
+      width: max-content;
+      min-width: 100%;
+    }
+
+    .grid-corner {
+      position: sticky;
+      left: 0;
+      z-index: 7;
+      width: 48px;
+      min-width: 48px;
+      height: 28px;
+      background: #e2e8f0;
+      border-right: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .col-header {
+      position: relative;
+      height: 28px;
+      border-right: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #475569;
+      user-select: none;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .col-header.active-col { background: #dbeafe; color: #1d4ed8; }
+    .col-header-label { display: flex; align-items: center; gap: 4px; overflow: hidden; }
+    .col-menu-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 11px;
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+    .col-menu-btn:hover { background: rgba(15, 23, 42, 0.08); color: var(--text); }
+
+    .col-dup-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #f97316;
+      display: inline-block;
+    }
+
+    .col-resizer {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 6px;
+      height: 100%;
+      cursor: col-resize;
+    }
+    .col-resizer:hover { background: rgba(37, 99, 235, 0.35); }
+
+    .grid-spacer {
+      position: relative;
+      width: max-content;
+      min-width: 100%;
+    }
+
+    .grid-rows {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+    }
+
+    .grid-row {
+      display: flex;
+      height: var(--row-h);
+      border-bottom: 1px solid var(--border);
+      width: max-content;
+      min-width: 100%;
+    }
+
+    .row-header {
+      position: sticky;
+      left: 0;
+      z-index: 3;
+      width: 48px;
+      min-width: 48px;
+      height: var(--row-h);
+      background: #f8fafc;
+      border-right: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      user-select: none;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .row-header.active-row { background: #dbeafe; color: #1d4ed8; font-weight: 700; }
+
+    .grid-cell {
+      height: var(--row-h);
+      border-right: 1px solid var(--border);
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .grid-cell.in-range {
+      box-shadow: inset 0 0 0 999px rgba(37, 99, 235, 0.14);
+    }
+
+    .grid-cell.range-top { border-top: 2px solid var(--primary); }
+    .grid-cell.range-bottom { border-bottom: 2px solid var(--primary); }
+    .grid-cell.range-left { border-left: 2px solid var(--primary); }
+    .grid-cell.range-right { border-right: 2px solid var(--primary); }
+
+    .grid-container.selecting-range,
+    .grid-container.selecting-range .cell-input {
+      user-select: none !important;
+      -webkit-user-select: none !important;
+      cursor: cell;
+    }
+
+    .col-header-edit {
+      width: 100%;
+      min-width: 40px;
+      height: 22px;
+      padding: 0 5px;
+      border: 1.5px solid var(--primary);
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text);
+      background: #fff;
+      outline: none;
+    }
+
+    .grid-cell.selected {
+      outline: 2px solid var(--primary);
+      outline-offset: -2px;
+      z-index: 2;
+    }
+
+    .grid-cell.fill-preview {
+      box-shadow: inset 0 0 0 2px #0284c7;
+      background: rgba(14, 165, 233, 0.12) !important;
+    }
+
+    .grid-cell.invalid-cell {
+      box-shadow: inset 0 0 0 1.5px #f59e0b;
+      background: rgba(254, 243, 199, 0.45);
+    }
+
+    .grid-cell.invalid-cell::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      border-style: solid;
+      border-width: 7px 7px 0 0;
+      border-color: #d97706 transparent transparent transparent;
+      pointer-events: none;
+    }
+
+    .cell-fill-handle {
+      position: absolute;
+      right: -3px;
+      bottom: -3px;
+      width: 9px;
+      height: 9px;
+      background: var(--primary);
+      border: 1.5px solid #fff;
+      border-radius: 2px;
+      cursor: crosshair;
+      z-index: 4;
+    }
+    .cell-fill-handle:hover { transform: scale(1.25); }
+
+    .toolbar-popover {
+      display: none;
+      position: fixed;
+      z-index: 46;
+      background: #fff;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+      padding: 8px;
+      min-width: 210px;
+      font-size: 12px;
+    }
+    .toolbar-popover.visible { display: block; }
+
+    .grid-cell.match-highlight {
+      box-shadow: inset 0 0 0 2px #eab308;
+    }
+
+    .grid-cell.dup-cell::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #ef4444;
+      pointer-events: none;
+    }
+
+    .grid-cell.dup-cell {
+      box-shadow: inset 0 -2px 0 #fca5a5;
+    }
+
+    .cell-input {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: transparent;
+      padding: 0 7px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      color: var(--text);
+      outline: none;
+    }
+
+    /* TXT Editor with Line Numbers & Separator Highlights */
+    .txt-wrap {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      position: relative;
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .txt-wrap.drag-over {
+      outline: 2px dashed var(--primary);
+      outline-offset: -4px;
+      background: var(--primary-soft);
+    }
+
+    .txt-gutter {
+      width: 44px;
+      min-width: 44px;
+      padding: 12px 6px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.65;
+      text-align: right;
+      color: var(--text-muted);
+      background: var(--surface-alt);
+      border-right: 1px solid var(--border);
+      overflow: hidden;
+      user-select: none;
+      white-space: pre;
+    }
+
+    .txt-gutter-line.active-line {
+      color: var(--primary);
+      font-weight: 700;
+      background: #dbeafe;
+      margin: 0 -6px;
+      padding: 0 6px;
+    }
+
+    .txt-layer-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .txt-backdrop {
+      position: absolute;
+      inset: 0;
+      padding: 12px 14px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.65;
+      white-space: pre;
+      overflow: hidden;
+      pointer-events: none;
+      color: var(--text);
+      tab-size: 4;
+    }
+
+    .txt-backdrop .hl-line-active {
+      background: rgba(37, 99, 235, 0.08);
+      display: inline-block;
+      min-width: 100%;
+    }
+
+    .txt-backdrop .hl-sep {
+      background: #dbeafe;
+      color: #1d4ed8;
+      border-radius: 3px;
+      font-weight: 600;
+    }
+
+    .txt-backdrop .hl-trail {
+      background: #fde68a;
+      border-radius: 2px;
+    }
+
+    #txtEditor {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      border: none;
+      resize: none;
+      padding: 12px 14px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.65;
+      color: transparent;
+      caret-color: var(--text);
+      background: transparent;
+      outline: none;
+      white-space: pre;
+      overflow: auto;
+      tab-size: 4;
+    }
+
+    #txtEditor::selection {
+      background: rgba(37, 99, 235, 0.25);
+      color: transparent;
+    }
+
+    .wrap-lines {
+      white-space: pre-wrap !important;
+      word-break: break-word !important;
+    }
+
+    .panel-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 5px 12px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      background: var(--surface-alt);
+      border-top: 1px solid var(--border);
+    }
+
+    /* Column Context Menu Popover */
+    .col-popover {
+      display: none;
+      position: fixed;
+      z-index: 45;
+      background: #fff;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+      padding: 8px;
+      width: 220px;
+      font-size: 12px;
+    }
+    .col-popover.visible { display: block; }
+    .col-popover-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 6px 8px;
+      border: none;
+      background: transparent;
+      border-radius: 5px;
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 12px;
+      color: var(--text);
+    }
+    .col-popover-item:hover { background: var(--surface-alt); }
+    .col-popover-filter {
+      width: 100%;
+      margin: 6px 0;
+      padding: 5px 7px;
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      font-size: 12px;
+    }
+
+    /* Find & Replace Bar */
+    .find-bar {
+      display: none;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 7px 12px;
+      box-shadow: var(--shadow);
+    }
+    .find-bar.visible { display: flex; }
+
+    .find-input {
+      padding: 5px 8px;
+      font-size: 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      width: 155px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.42);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.visible { display: flex; }
+
+    .modal-card {
+      background: #fff;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      max-width: 440px;
+      width: 100%;
+      padding: 18px 20px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
+    }
+
+    .modal-title { font-size: 15px; font-weight: 700; margin: 0 0 8px; }
+    .modal-body { font-size: 13px; color: var(--text-muted); line-height: 1.5; margin: 0 0 16px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .modal-field {
+      width: 100%;
+      padding: 7px 9px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      font-size: 13px;
+      margin-top: 6px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: #0f172a;
+      color: #fff;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: all 0.18s ease;
+      z-index: 60;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 900px) {
+      .app-shell { height: auto; min-height: 100vh; }
+      .workspace { flex-direction: column; }
+      .left-panel, .right-panel { width: 100% !important; height: 46vh; min-height: 300px; }
+      .split-divider { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="brand">
+        <a href="index.html" class="btn" style="text-decoration:none;font-weight:600;" title="Back to Shortcuts Home">← Back</a>
+        <div class="brand-icon" aria-hidden="true">⇄</div>
+        <div>
+          <div class="brand-title">Live Excel ↔ TXT Converter &amp; Editor</div>
+          <div class="brand-sub">100% local in-browser two-way sync · Auto-saved · UTF-8</div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <span id="syncStatus" class="sync-pill synced" role="status" aria-live="polite">
+          <span class="dot"></span>
+          <span id="syncLabel">Synced</span>
+        </span>
+        <button id="btnImportExcel" class="btn" title="Import .xlsx, .xls, .xlsm, or .csv">📂 Import Excel</button>
+        <button id="btnImportTxt" class="btn" title="Import .txt file">📄 Import TXT</button>
+        <button id="btnDownloadExcel" class="btn btn-success" title="Download latest data as .xlsx">⬇ Download Excel (.xlsx)</button>
+        <button id="btnDownloadTxt" class="btn btn-primary" title="Download latest data as UTF-8 CRLF .txt">⬇ Download TXT (.txt)</button>
+        <input id="excelFileInput" type="file" accept=".xlsx,.xls,.xlsm,.csv" hidden />
+        <input id="txtFileInput" type="file" accept=".txt,.text" hidden />
+      </div>
+    </header>
+
+    <!-- Action Toolbar -->
+    <div class="toolbar">
+      <div class="toolbar-group">
+        <button id="btnUndo" class="btn btn-sm" title="Undo (Ctrl+Z)" disabled>↩ Undo</button>
+        <button id="btnRedo" class="btn btn-sm" title="Redo (Ctrl+Y)" disabled>↪ Redo</button>
+        <span class="divider"></span>
+        <button id="btnAddCol" class="btn btn-sm">+ Col</button>
+        <button id="btnDelCol" class="btn btn-sm">− Col</button>
+        <span class="divider"></span>
+        <button id="btnSplitCol" class="btn btn-sm" title="Split selected column by delimiter">⫶ Split Col</button>
+        <button id="btnMergeCol" class="btn btn-sm" title="Merge selected column with next column">⫵ Merge Col</button>
+        <button id="btnRow1ToHeaders" class="btn btn-sm" title="Use Row 1 values as column headers (or toggle back)">⬆ Row 1 → Headers</button>
+        <button id="btnFreezeRow" class="btn btn-sm" title="Pin Row 1 while scrolling">📌 Freeze Row 1</button>
+        <span class="divider"></span>
+        <button id="btnFormatMenu" class="btn btn-sm" title="Case tools, trim & zero-padding on selected cells">Aa Format ▾</button>
+        <button id="btnPresetsMenu" class="btn btn-sm" title="Load or save separator + column presets">📋 Presets ▾</button>
+        <span class="divider"></span>
+        <button id="btnTrimSpaces" class="btn btn-sm" title="Trim extra spaces in all cells">✂ Trim</button>
+        <button id="btnRemoveBlankRows" class="btn btn-sm" title="Remove completely blank rows">🧹 No Blanks</button>
+        <button id="btnDedupeRows" class="btn btn-sm" title="Remove duplicate rows">♻ Dedupe Rows</button>
+        <span class="divider"></span>
+        <div class="color-palette" title="Highlight selected cell or range">
+          <span style="font-size:11px;color:var(--text-muted);">Fill:</span>
+          <button class="swatch-btn" data-color="" title="Clear fill" style="background:#fff;">✕</button>
+          <button class="swatch-btn" data-color="#fef08a" title="Yellow" style="background:#fef08a;"></button>
+          <button class="swatch-btn" data-color="#bbf7d0" title="Green" style="background:#bbf7d0;"></button>
+          <button class="swatch-btn" data-color="#bfdbfe" title="Blue" style="background:#bfdbfe;"></button>
+          <button class="swatch-btn" data-color="#fbcfe8" title="Pink" style="background:#fbcfe8;"></button>
+          <button class="swatch-btn" data-color="#fed7aa" title="Orange" style="background:#fed7aa;"></button>
+        </div>
+        <span class="divider"></span>
+        <button id="btnFind" class="btn btn-sm" title="Find & Replace (Ctrl+F)">🔍 Find &amp; Replace</button>
+        <button id="btnSelectAll" class="btn btn-sm" title="Select All (Ctrl+A)">Select All</button>
+        <button id="btnCopyAll" class="btn btn-sm" title="Copy selected range or TXT">📋 Copy</button>
+        <button id="btnClearAll" class="btn btn-sm btn-danger">Clear All</button>
+      </div>
+
+      <div class="toolbar-group">
+        <div class="sep-control">
+          <label for="sepInput">Sep:</label>
+          <input id="sepInput" class="sep-input" type="text" value="#~#" maxlength="12" aria-label="Column separator" />
+          <select id="sepPreset" class="sheet-select" aria-label="Separator presets">
+            <option value="#~#">#~# (Default)</option>
+            <option value="|">| (Pipe)</option>
+            <option value="\t">Tab (\t)</option>
+            <option value=";">; (Semicolon)</option>
+            <option value=",">, (Comma)</option>
+          </select>
+        </div>
+        <label class="escape-toggle" title="Escapes separator (\sep), backslash (\\), and newline (\n) inside cells.">
+          <input id="escapeToggle" type="checkbox" checked />
+          Safe Escape
+        </label>
+        <button id="btnHelp" class="btn btn-sm" title="Rules & shortcuts">ⓘ Rules</button>
+      </div>
+    </div>
+
+    <!-- Find & Replace Bar -->
+    <div id="findBar" class="find-bar">
+      <input id="findQuery" class="find-input" type="text" placeholder="Find text or regex..." />
+      <input id="replaceQuery" class="find-input" type="text" placeholder="Replace with..." />
+      <label class="escape-toggle"><input id="findCase" type="checkbox" /> Match case</label>
+      <label class="escape-toggle"><input id="findRegex" type="checkbox" /> Regex</label>
+      <button id="btnFindNext" class="btn btn-sm">Find Next</button>
+      <button id="btnReplaceOne" class="btn btn-sm">Replace</button>
+      <button id="btnReplaceAll" class="btn btn-sm btn-primary">Replace All</button>
+      <span id="findCount" class="panel-meta"></span>
+      <button id="btnCloseFind" class="btn btn-sm" style="margin-left:auto;">✕</button>
+    </div>
+
+    <!-- Warning / Info Banner -->
+    <div id="noticeBanner" class="notice-banner" role="alert">
+      <span id="noticeText"></span>
+      <button id="btnDismissNotice" class="btn btn-sm">Dismiss</button>
+    </div>
+
+    <!-- Dual Side-by-Side Resizable Workspace -->
+    <main id="workspace" class="workspace">
+      <!-- LEFT: EXCEL EDITOR -->
+      <section id="leftPanel" class="panel left-panel" aria-label="Excel Editor">
+        <div class="panel-header">
+          <div class="panel-title-wrap">
+            <span class="panel-badge badge-excel">Excel</span>
+            <span class="panel-title">Spreadsheet Grid</span>
+            <span id="excelStats" class="panel-meta">0 rows × 0 cols</span>
+            <span id="filterBadge" class="panel-meta" style="display:none;color:#1d4ed8;font-weight:600;"></span>
+            <button id="btnClearFilter" class="btn btn-sm" style="display:none;">Clear Filter</button>
+          </div>
+          <div class="panel-title-wrap">
+            <label for="sheetSelector" class="panel-meta">Sheet:</label>
+            <select id="sheetSelector" class="sheet-select"></select>
+            <button id="btnAddSheet" class="btn btn-sm" title="Add worksheet">+</button>
+            <button id="btnRenameSheet" class="btn btn-sm" title="Rename active worksheet">✎</button>
+            <button id="btnDelSheet" class="btn btn-sm" title="Delete active worksheet">🗑</button>
+          </div>
+        </div>
+        <div class="panel-subbar">
+          <span class="panel-meta">Drag or Shift+Arrow to select cells · Double-click col header or ▾ to rename · Drag col border to resize</span>
+          <span id="selectedCellLabel" class="panel-meta" style="font-weight:600;">Cell: A1</span>
+        </div>
+        <div id="gridContainer" class="grid-container" tabindex="0">
+          <div id="gridHeaderRow" class="grid-header-row"></div>
+          <div id="gridFrozenRow" class="grid-frozen-row"></div>
+          <div id="gridSpacer" class="grid-spacer">
+            <div id="gridRows" class="grid-rows"></div>
+          </div>
+        </div>
+        <div class="panel-footer">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span id="dupFooterBadge">Dup Check: OFF (enable via ▾ on col)</span>
+            <span id="valFooterBadge" style="display:none;color:#b45309;font-weight:600;"></span>
+            <span id="calcSummaryBadge" style="color:#1e40af;font-weight:600;"></span>
+          </div>
+          <span id="engineBadge">Engine: Ready</span>
+        </div>
+      </section>
+
+      <!-- RESIZABLE DIVIDER -->
+      <div id="splitDivider" class="split-divider" title="Drag to resize panels" role="separator" aria-orientation="vertical"></div>
+
+      <!-- RIGHT: TXT EDITOR -->
+      <section id="rightPanel" class="panel right-panel" aria-label="TXT Editor">
+        <div class="panel-header">
+          <div class="panel-title-wrap">
+            <span class="panel-badge badge-txt">TXT</span>
+            <span class="panel-title">Live Text Editor</span>
+            <span id="txtStats" class="panel-meta">0 lines · 0 chars</span>
+          </div>
+          <div class="panel-title-wrap">
+            <label class="escape-toggle">
+              <input id="wrapToggle" type="checkbox" />
+              Wrap lines
+            </label>
+          </div>
+        </div>
+        <div class="panel-subbar">
+          <span class="panel-meta">Line numbers &amp; delimiter highlights · Cursor syncs with Excel row</span>
+          <span id="sepBadge" class="panel-meta" style="font-family:var(--font-mono);">Sep: #~#</span>
+        </div>
+        <div id="txtWrap" class="txt-wrap">
+          <div id="txtGutter" class="txt-gutter" aria-hidden="true">1</div>
+          <div class="txt-layer-wrap">
+            <div id="txtBackdrop" class="txt-backdrop" aria-hidden="true"></div>
+            <textarea id="txtEditor" spellcheck="false" aria-label="TXT content editor" placeholder="Type or paste delimited lines here..."></textarea>
+          </div>
+        </div>
+        <div class="panel-footer">
+          <span>UTF-8 · Windows CRLF (\r\n) on download</span>
+          <span id="escapeBadge">Escaping: ON (\sep)</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Column Header Popover Menu -->
+  <div id="colPopover" class="col-popover" role="menu">
+    <div style="font-weight:700;margin-bottom:6px;" id="colPopoverTitle">Column A</div>
+    <div style="display:flex;gap:4px;margin-bottom:6px;">
+      <input type="text" id="colNameInput" class="col-popover-filter" style="margin:0;flex:1;" placeholder="Rename column..." maxlength="40" />
+      <button type="button" id="colNameReset" class="btn btn-sm" title="Reset to default letter">↺</button>
+    </div>
+    <button class="col-popover-item" id="colSortAsc">Sort A → Z <span>↑</span></button>
+    <button class="col-popover-item" id="colSortDesc">Sort Z → A <span>↓</span></button>
+    <input type="text" id="colFilterInput" class="col-popover-filter" placeholder="Filter column contains..." />
+    <label class="col-popover-item" style="cursor:pointer;">
+      <span>Continuous Dup Check</span>
+      <input type="checkbox" id="colDupToggle" />
+    </label>
+    <div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border);">
+      <label for="colRuleSelect" style="display:block;font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:3px;">Validation Rule</label>
+      <select id="colRuleSelect" class="col-popover-filter" style="margin:0;">
+        <option value="">None (Off)</option>
+        <option value="required">Required (No Blanks)</option>
+        <option value="numeric">Numbers Only</option>
+        <option value="mobile">10-Digit Mobile</option>
+        <option value="uan12">12-Digit UAN / Aadhaar</option>
+        <option value="pan">PAN Format (ABCDE1234F)</option>
+        <option value="ifsc">IFSC Format (HDFC0001234)</option>
+        <option value="email">Email Format</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Format Case & Text Tools Popover -->
+  <div id="formatPopover" class="toolbar-popover" role="menu">
+    <div style="font-weight:700;margin-bottom:4px;">Format Selected Cells</div>
+    <button class="col-popover-item" id="fmtUpper">UPPERCASE <span>AA</span></button>
+    <button class="col-popover-item" id="fmtLower">lowercase <span>aa</span></button>
+    <button class="col-popover-item" id="fmtTitle">Title Case <span>Aa</span></button>
+    <button class="col-popover-item" id="fmtTrimSel">Trim Extra Spaces <span>✂</span></button>
+    <button class="col-popover-item" id="fmtPadZero">Pad Leading Zeros... <span>001</span></button>
+  </div>
+
+  <!-- Presets / Templates Popover -->
+  <div id="presetsPopover" class="toolbar-popover" role="menu" style="min-width:240px;">
+    <div style="font-weight:700;margin-bottom:6px;">Templates &amp; Presets</div>
+    <div id="presetsList"></div>
+    <div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border);">
+      <button class="col-popover-item" id="btnSavePreset" style="color:var(--primary);font-weight:600;">+ Save Current as Preset</button>
+    </div>
+  </div>
+
+  <!-- Confirmation / Input Modal -->
+  <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <h2 id="modalTitle" class="modal-title"></h2>
+      <div id="modalBody" class="modal-body"></div>
+      <div id="modalActions" class="modal-actions"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+(function () {
+      'use strict';
+
+      /* =========================================================
+       * 1. BUILT-IN PURE-JS XLSX / CSV FALLBACK ENGINE
+       * ========================================================= */
+      const BuiltInXLSX = (() => {
+        const enc = new TextEncoder();
+        const dec = new TextDecoder('utf-8');
+        const crcTable = (() => {
+          const t = new Uint32Array(256);
+          for (let i = 0; i < 256; i++) {
+            let c = i;
+            for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+            t[i] = c >>> 0;
+          }
+          return t;
+        })();
+
+        function crc32(bytes) {
+          let c = 0xffffffff;
+          for (let i = 0; i < bytes.length; i++) c = crcTable[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+          return (c ^ 0xffffffff) >>> 0;
+        }
+
+        function xmlEsc(s) {
+          return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+        }
+
+        function colName(idx) {
+          let s = '', n = idx + 1;
+          while (n > 0) { const rem = (n - 1) % 26; s = String.fromCharCode(65 + rem) + s; n = Math.floor((n - 1) / 26); }
+          return s;
+        }
+
+        function colIndex(ref) {
+          const m = /^([A-Z]+)/i.exec(ref);
+          if (!m) return 0;
+          const letters = m[1].toUpperCase();
+          let n = 0;
+          for (let i = 0; i < letters.length; i++) n = n * 26 + (letters.charCodeAt(i) - 64);
+          return n - 1;
+        }
+
+        function buildZip(files) {
+          const localParts = [], centralParts = [];
+          let offset = 0;
+          for (const f of files) {
+            const nameBytes = enc.encode(f.name);
+            const data = typeof f.data === 'string' ? enc.encode(f.data) : f.data;
+            const crc = crc32(data);
+            const lh = new Uint8Array(30 + nameBytes.length);
+            const lv = new DataView(lh.buffer);
+            lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true);
+            lv.setUint32(14, crc, true); lv.setUint32(18, data.length, true); lv.setUint32(22, data.length, true);
+            lv.setUint16(26, nameBytes.length, true); lh.set(nameBytes, 30);
+            localParts.push(lh, data);
+
+            const ch = new Uint8Array(46 + nameBytes.length);
+            const cv = new DataView(ch.buffer);
+            cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint16(8, 0x0800, true);
+            cv.setUint32(16, crc, true); cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true);
+            cv.setUint16(28, nameBytes.length, true); cv.setUint32(42, offset, true); ch.set(nameBytes, 46);
+            centralParts.push(ch);
+            offset += lh.length + data.length;
+          }
+          let centralSize = 0;
+          for (const c of centralParts) centralSize += c.length;
+          const eocd = new Uint8Array(22);
+          const ev = new DataView(eocd.buffer);
+          ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true);
+          ev.setUint32(12, centralSize, true); ev.setUint32(16, offset, true);
+          const out = new Uint8Array(offset + centralSize + 22);
+          let pos = 0;
+          for (const p of localParts) { out.set(p, pos); pos += p.length; }
+          for (const c of centralParts) { out.set(c, pos); pos += c.length; }
+          out.set(eocd, pos);
+          return out;
+        }
+
+        async function readZipEntries(arrayBuffer) {
+          const bytes = new Uint8Array(arrayBuffer);
+          const view = new DataView(arrayBuffer);
+          let eocdPos = -1;
+          for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+            if (view.getUint32(i, true) === 0x06054b50) { eocdPos = i; break; }
+          }
+          if (eocdPos < 0) throw new Error('Invalid ZIP/XLSX archive.');
+          const totalEntries = view.getUint16(eocdPos + 10, true);
+          let cdOffset = view.getUint32(eocdPos + 16, true);
+          const map = {};
+          for (let i = 0; i < totalEntries; i++) {
+            if (view.getUint32(cdOffset, true) !== 0x02014b50) break;
+            const method = view.getUint16(cdOffset + 10, true);
+            const compSize = view.getUint32(cdOffset + 20, true);
+            const nameLen = view.getUint16(cdOffset + 28, true);
+            const extraLen = view.getUint16(cdOffset + 30, true);
+            const commentLen = view.getUint16(cdOffset + 32, true);
+            const localOffset = view.getUint32(cdOffset + 42, true);
+            const name = dec.decode(bytes.subarray(cdOffset + 46, cdOffset + 46 + nameLen));
+            const lNameLen = view.getUint16(localOffset + 26, true);
+            const lExtraLen = view.getUint16(localOffset + 28, true);
+            const dataStart = localOffset + 30 + lNameLen + lExtraLen;
+            const compData = bytes.subarray(dataStart, dataStart + compSize);
+            let raw;
+            if (method === 0) raw = compData;
+            else if (method === 8 && typeof DecompressionStream !== 'undefined') {
+              const ds = new DecompressionStream('deflate-raw');
+              const w = ds.writable.getWriter(); w.write(compData); w.close();
+              raw = new Uint8Array(await new Response(ds.readable).arrayBuffer());
+            } else throw new Error('Unsupported compression method in XLSX.');
+            map[name] = dec.decode(raw);
+            cdOffset += 46 + nameLen + extraLen + commentLen;
+          }
+          return map;
+        }
+
+        function exportSheetsToXlsxBytes(sheets) {
+          const files = [];
+          const sheetOverrides = sheets.map((_, i) =>
+            `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`
+          ).join('');
+          files.push({
+            name: '[Content_Types].xml',
+            data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheetOverrides}</Types>`
+          });
+          files.push({
+            name: '_rels/.rels',
+            data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`
+          });
+          const wbSheetsXml = sheets.map((s, i) => `<sheet name="${xmlEsc(s.name || 'Sheet' + (i + 1))}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('');
+          files.push({
+            name: 'xl/workbook.xml',
+            data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${wbSheetsXml}</sheets></workbook>`
+          });
+          const wbRelsXml = sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('');
+          files.push({
+            name: 'xl/_rels/workbook.xml.rels',
+            data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${wbRelsXml}</Relationships>`
+          });
+          sheets.forEach((sheet, idx) => {
+            const rowsXml = sheet.data.map((row, rIdx) => {
+              const cellsXml = row.map((val, cIdx) => {
+                const str = val == null ? '' : String(val);
+                if (str === '') return '';
+                return `<c r="${colName(cIdx) + (rIdx + 1)}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(str)}</t></is></c>`;
+              }).join('');
+              return `<row r="${rIdx + 1}">${cellsXml}</row>`;
+            }).join('');
+            files.push({
+              name: `xl/worksheets/sheet${idx + 1}.xml`,
+              data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${rowsXml}</sheetData></worksheet>`
+            });
+          });
+          return buildZip(files);
+        }
+
+        async function parseXlsxBuffer(arrayBuffer) {
+          const entries = await readZipEntries(arrayBuffer);
+          const parser = new DOMParser();
+          const sharedStrings = [];
+          if (entries['xl/sharedStrings.xml']) {
+            const ssDoc = parser.parseFromString(entries['xl/sharedStrings.xml'], 'application/xml');
+            const sis = ssDoc.getElementsByTagName('si');
+            for (let i = 0; i < sis.length; i++) {
+              const ts = sis[i].getElementsByTagName('t');
+              let txt = '';
+              for (let j = 0; j < ts.length; j++) txt += ts[j].textContent || '';
+              sharedStrings.push(txt);
+            }
+          }
+          const wbDoc = parser.parseFromString(entries['xl/workbook.xml'] || '<workbook/>', 'application/xml');
+          const relDoc = parser.parseFromString(entries['xl/_rels/workbook.xml.rels'] || '<Relationships/>', 'application/xml');
+          const relMap = {};
+          const rels = relDoc.getElementsByTagName('Relationship');
+          for (let i = 0; i < rels.length; i++) relMap[rels[i].getAttribute('Id')] = rels[i].getAttribute('Target');
+          const sheetEls = wbDoc.getElementsByTagName('sheet');
+          const sheets = [];
+          for (let i = 0; i < sheetEls.length; i++) {
+            const name = sheetEls[i].getAttribute('name') || `Sheet${i + 1}`;
+            const rid = sheetEls[i].getAttribute('r:id');
+            let target = (relMap[rid] || `worksheets/sheet${i + 1}.xml`).replace(/^\/+/, '');
+            if (!target.startsWith('xl/')) target = 'xl/' + target;
+            const xml = entries[target];
+            if (!xml) continue;
+            const sDoc = parser.parseFromString(xml, 'application/xml');
+            const rowEls = sDoc.getElementsByTagName('row');
+            const grid = [];
+            for (let r = 0; r < rowEls.length; r++) {
+              const rAttr = rowEls[r].getAttribute('r');
+              const rIdx = rAttr ? parseInt(rAttr, 10) - 1 : grid.length;
+              while (grid.length <= rIdx) grid.push([]);
+              const cellEls = rowEls[r].getElementsByTagName('c');
+              for (let c = 0; c < cellEls.length; c++) {
+                const cel = cellEls[c];
+                const ref = cel.getAttribute('r');
+                const cIdx = ref ? colIndex(ref) : c;
+                while (grid[rIdx].length <= cIdx) grid[rIdx].push('');
+                const t = cel.getAttribute('t');
+                let val = '';
+                if (t === 's') {
+                  const v = cel.getElementsByTagName('v')[0];
+                  val = v ? (sharedStrings[parseInt(v.textContent, 10)] ?? '') : '';
+                } else if (t === 'inlineStr') {
+                  const ts = cel.getElementsByTagName('t');
+                  for (let k = 0; k < ts.length; k++) val += ts[k].textContent || '';
+                } else if (t === 'b') {
+                  const v = cel.getElementsByTagName('v')[0];
+                  val = v && v.textContent === '1' ? 'TRUE' : 'FALSE';
+                } else {
+                  const v = cel.getElementsByTagName('v')[0];
+                  val = v ? (v.textContent || '') : '';
+                }
+                grid[rIdx][cIdx] = val;
+              }
+            }
+            sheets.push(createSheetObj(name, normalizeGrid(grid)));
+          }
+          if (!sheets.length) sheets.push(createSheetObj('Sheet1', [['']]));
+          return { sheets };
+        }
+
+        function parseCsvText(text) {
+          const rows = []; let row = [], cell = '', inQuotes = false;
+          const clean = text.replace(/^\uFEFF/, '');
+          for (let i = 0; i < clean.length; i++) {
+            const ch = clean[i];
+            if (inQuotes) {
+              if (ch === '"' && clean[i + 1] === '"') { cell += '"'; i++; }
+              else if (ch === '"') inQuotes = false;
+              else cell += ch;
+            } else {
+              if (ch === '"') inQuotes = true;
+              else if (ch === ',') { row.push(cell); cell = ''; }
+              else if (ch === '\r' && clean[i + 1] === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; i++; }
+              else if (ch === '\n' || ch === '\r') { row.push(cell); rows.push(row); row = []; cell = ''; }
+              else cell += ch;
+            }
+          }
+          if (cell.length > 0 || row.length > 0) { row.push(cell); rows.push(row); }
+          return normalizeGrid(rows);
+        }
+
+        return { exportSheetsToXlsxBytes, parseXlsxBuffer, parseCsvText };
+      })();
+
+      /* =========================================================
+       * 2. STATE MODEL & AUTO-SAVE
+       * ========================================================= */
+      const STORAGE_KEY = 'live_excel_txt_editor_v2';
+      const ROW_HEIGHT = 32;
+      const MIN_ROWS = 9999;
+      const MIN_COLS = 26;
+      const DEFAULT_COL_WIDTH = 132;
+      const INITIAL_DATA = [
+        ['Name', 'City', 'Age', 'ID'],
+        ['Rahul', 'Ahmedabad', '25', '00101'],
+        ['Amit', 'Mumbai', '28', '00102'],
+        ['Priya', 'Surat', '24', '00103']
+      ];
+
+      function createSheetObj(name, data) {
+        return {
+          name: name || 'Sheet1',
+          data: data || [['']],
+          colWidths: {},
+          colNames: {},
+          colRules: {},
+          dupCheckCols: {}, // false/undefined => OFF by default
+          cellColors: {},
+          colFilters: {}
+        };
+      }
+
+      const state = {
+        sheets: [createSheetObj('Sheet1', normalizeGrid(INITIAL_DATA.map(r => r.slice())))],
+        activeSheetIndex: 0,
+        separator: '#~#',
+        escapeSeparator: true,
+        freezeRow1: false,
+        sourceFilename: 'Live_Spreadsheet',
+        selected: { r: 0, c: 0 },
+        range: { r1: 0, c1: 0, r2: 0, c2: 0 },
+        isDraggingRange: false,
+        undoStack: [],
+        redoStack: [],
+        isSyncing: false,
+        findMatches: [],
+        findCursor: -1,
+        popoverCol: -1,
+        visibleRowIndices: []
+      };
+
+      const el = {
+        workspace: document.getElementById('workspace'),
+        leftPanel: document.getElementById('leftPanel'),
+        rightPanel: document.getElementById('rightPanel'),
+        splitDivider: document.getElementById('splitDivider'),
+        syncStatus: document.getElementById('syncStatus'),
+        syncLabel: document.getElementById('syncLabel'),
+        excelStats: document.getElementById('excelStats'),
+        txtStats: document.getElementById('txtStats'),
+        filterBadge: document.getElementById('filterBadge'),
+        btnClearFilter: document.getElementById('btnClearFilter'),
+        sheetSelector: document.getElementById('sheetSelector'),
+        btnAddSheet: document.getElementById('btnAddSheet'),
+        btnRenameSheet: document.getElementById('btnRenameSheet'),
+        btnDelSheet: document.getElementById('btnDelSheet'),
+        selectedCellLabel: document.getElementById('selectedCellLabel'),
+        gridContainer: document.getElementById('gridContainer'),
+        gridHeaderRow: document.getElementById('gridHeaderRow'),
+        gridFrozenRow: document.getElementById('gridFrozenRow'),
+        gridSpacer: document.getElementById('gridSpacer'),
+        gridRows: document.getElementById('gridRows'),
+        txtEditor: document.getElementById('txtEditor'),
+        txtGutter: document.getElementById('txtGutter'),
+        txtBackdrop: document.getElementById('txtBackdrop'),
+        txtWrap: document.getElementById('txtWrap'),
+        sepInput: document.getElementById('sepInput'),
+        sepPreset: document.getElementById('sepPreset'),
+        sepBadge: document.getElementById('sepBadge'),
+        escapeToggle: document.getElementById('escapeToggle'),
+        escapeBadge: document.getElementById('escapeBadge'),
+        wrapToggle: document.getElementById('wrapToggle'),
+        engineBadge: document.getElementById('engineBadge'),
+        dupFooterBadge: document.getElementById('dupFooterBadge'),
+        valFooterBadge: document.getElementById('valFooterBadge'),
+        calcSummaryBadge: document.getElementById('calcSummaryBadge'),
+        noticeBanner: document.getElementById('noticeBanner'),
+        noticeText: document.getElementById('noticeText'),
+        btnDismissNotice: document.getElementById('btnDismissNotice'),
+        excelFileInput: document.getElementById('excelFileInput'),
+        txtFileInput: document.getElementById('txtFileInput'),
+        btnImportExcel: document.getElementById('btnImportExcel'),
+        btnImportTxt: document.getElementById('btnImportTxt'),
+        btnDownloadExcel: document.getElementById('btnDownloadExcel'),
+        btnDownloadTxt: document.getElementById('btnDownloadTxt'),
+        btnUndo: document.getElementById('btnUndo'),
+        btnRedo: document.getElementById('btnRedo'),
+        btnAddCol: document.getElementById('btnAddCol'),
+        btnDelCol: document.getElementById('btnDelCol'),
+        btnSplitCol: document.getElementById('btnSplitCol'),
+        btnMergeCol: document.getElementById('btnMergeCol'),
+        btnRow1ToHeaders: document.getElementById('btnRow1ToHeaders'),
+        btnFreezeRow: document.getElementById('btnFreezeRow'),
+        btnFormatMenu: document.getElementById('btnFormatMenu'),
+        btnPresetsMenu: document.getElementById('btnPresetsMenu'),
+        btnTrimSpaces: document.getElementById('btnTrimSpaces'),
+        btnRemoveBlankRows: document.getElementById('btnRemoveBlankRows'),
+        btnDedupeRows: document.getElementById('btnDedupeRows'),
+        btnFind: document.getElementById('btnFind'),
+        btnSelectAll: document.getElementById('btnSelectAll'),
+        btnCopyAll: document.getElementById('btnCopyAll'),
+        btnClearAll: document.getElementById('btnClearAll'),
+        btnHelp: document.getElementById('btnHelp'),
+        findBar: document.getElementById('findBar'),
+        findQuery: document.getElementById('findQuery'),
+        replaceQuery: document.getElementById('replaceQuery'),
+        findCase: document.getElementById('findCase'),
+        findRegex: document.getElementById('findRegex'),
+        btnFindNext: document.getElementById('btnFindNext'),
+        btnReplaceOne: document.getElementById('btnReplaceOne'),
+        btnReplaceAll: document.getElementById('btnReplaceAll'),
+        findCount: document.getElementById('findCount'),
+        btnCloseFind: document.getElementById('btnCloseFind'),
+        colPopover: document.getElementById('colPopover'),
+        colPopoverTitle: document.getElementById('colPopoverTitle'),
+        colNameInput: document.getElementById('colNameInput'),
+        colNameReset: document.getElementById('colNameReset'),
+        colSortAsc: document.getElementById('colSortAsc'),
+        colSortDesc: document.getElementById('colSortDesc'),
+        colFilterInput: document.getElementById('colFilterInput'),
+        colDupToggle: document.getElementById('colDupToggle'),
+        colRuleSelect: document.getElementById('colRuleSelect'),
+        formatPopover: document.getElementById('formatPopover'),
+        fmtUpper: document.getElementById('fmtUpper'),
+        fmtLower: document.getElementById('fmtLower'),
+        fmtTitle: document.getElementById('fmtTitle'),
+        fmtTrimSel: document.getElementById('fmtTrimSel'),
+        fmtPadZero: document.getElementById('fmtPadZero'),
+        presetsPopover: document.getElementById('presetsPopover'),
+        presetsList: document.getElementById('presetsList'),
+        btnSavePreset: document.getElementById('btnSavePreset'),
+        modalBackdrop: document.getElementById('modalBackdrop'),
+        modalTitle: document.getElementById('modalTitle'),
+        modalBody: document.getElementById('modalBody'),
+        modalActions: document.getElementById('modalActions'),
+        toast: document.getElementById('toast')
+      };
+
+      let saveTimer = null;
+      function scheduleAutoSave() {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+          try {
+            const compactSheets = state.sheets.map(sh => Object.assign({}, sh, { data: trimToUsedRange(sh.data) }));
+            const payload = JSON.stringify({
+              sheets: compactSheets,
+              activeSheetIndex: state.activeSheetIndex,
+              separator: state.separator,
+              escapeSeparator: state.escapeSeparator,
+              freezeRow1: state.freezeRow1,
+              sourceFilename: state.sourceFilename
+            });
+            if (payload.length < 2 * 1024 * 1024) localStorage.setItem(STORAGE_KEY, payload);
+          } catch {}
+        }, 300);
+      }
+
+      function tryLoadAutoSave() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return false;
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.sheets) && parsed.sheets.length > 0) {
+            state.sheets = parsed.sheets.map(s => Object.assign(createSheetObj(s.name, normalizeGrid(s.data)), s));
+            state.activeSheetIndex = Math.min(parsed.activeSheetIndex || 0, state.sheets.length - 1);
+            state.separator = parsed.separator || '#~#';
+            state.escapeSeparator = parsed.escapeSeparator !== false;
+            state.freezeRow1 = !!parsed.freezeRow1;
+            state.sourceFilename = parsed.sourceFilename || 'Live_Spreadsheet';
+            el.sepInput.value = state.separator;
+            el.escapeToggle.checked = state.escapeSeparator;
+            el.btnFreezeRow.classList.toggle('active', state.freezeRow1);
+            return true;
+          }
+        } catch {}
+        return false;
+      }
+
+      /* =========================================================
+       * 3. HELPERS & DUPLICATE / FILTER COMPUTATION
+       * ========================================================= */
+      function activeSheet() { return state.sheets[state.activeSheetIndex]; }
+      function activeData() { return activeSheet().data; }
+      function getColWidth(c) { return activeSheet().colWidths[c] || DEFAULT_COL_WIDTH; }
+      function isDupCheckOn(c) { return !!(activeSheet().dupCheckCols && activeSheet().dupCheckCols[c] === true); }
+
+      function colLetter(idx) {
+        let s = '', n = idx + 1;
+        while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); }
+        return s;
+      }
+
+      function getColLabel(c) {
+        const custom = activeSheet().colNames && activeSheet().colNames[c];
+        return (custom && String(custom).trim()) ? String(custom).trim() : colLetter(c);
+      }
+
+      function shiftColMeta(sheet, at, delta) {
+        ['colWidths', 'colNames', 'colRules', 'dupCheckCols', 'colFilters'].forEach(key => {
+          const src = sheet[key] || {};
+          const next = {};
+          Object.keys(src).forEach(k => {
+            const idx = parseInt(k, 10);
+            if (isNaN(idx)) return;
+            if (delta < 0 && idx === at) return;
+            const newIdx = idx >= at ? idx + delta : idx;
+            if (newIdx >= 0) next[newIdx] = src[k];
+          });
+          sheet[key] = next;
+        });
+      }
+
+      const VALIDATORS = {
+        required: { label: 'Required (no blank)', test: v => String(v).trim() !== '' },
+        numeric: { label: 'Numbers only', test: v => v === '' || /^-?\d+(\.\d+)?$/.test(String(v).trim()) },
+        mobile: { label: '10-digit mobile', test: v => v === '' || /^\d{10}$/.test(String(v).trim()) },
+        uan12: { label: '12-digit UAN/Aadhaar', test: v => v === '' || /^\d{12}$/.test(String(v).trim()) },
+        pan: { label: 'PAN (ABCDE1234F)', test: v => v === '' || /^[A-Z]{5}\d{4}[A-Z]$/i.test(String(v).trim()) },
+        ifsc: { label: 'IFSC (HDFC0001234)', test: v => v === '' || /^[A-Z]{4}0[A-Z0-9]{6}$/i.test(String(v).trim()) },
+        email: { label: 'Email address', test: v => v === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v).trim()) }
+      };
+
+      function computeValidationIssues() {
+        const sheet = activeSheet();
+        const rules = sheet.colRules || {};
+        const activeRuleCols = Object.keys(rules).filter(k => rules[k] && VALIDATORS[rules[k]]);
+        const invalidMap = new Map();
+        if (!activeRuleCols.length) {
+          el.valFooterBadge.style.display = 'none';
+          return invalidMap;
+        }
+        const data = activeData();
+        const usedRows = getUsedBounds(data).rows;
+        const startRow = state.freezeRow1 && usedRows > 1 ? 1 : 0;
+        for (const k of activeRuleCols) {
+          const c = parseInt(k, 10);
+          const rule = VALIDATORS[rules[k]];
+          for (let r = startRow; r < usedRows; r++) {
+            const val = data[r]?.[c] ?? '';
+            if (!rule.test(val)) {
+              invalidMap.set(`${r}:${c}`, `Invalid ${rule.label}`);
+            }
+          }
+        }
+        if (invalidMap.size > 0) {
+          el.valFooterBadge.style.display = 'inline';
+          el.valFooterBadge.textContent = `⚠ ${invalidMap.size} invalid cell(s)`;
+        } else {
+          el.valFooterBadge.style.display = 'inline';
+          el.valFooterBadge.textContent = '✓ Rules valid';
+        }
+        return invalidMap;
+      }
+
+      function updateCalcSummary() {
+        const rng = normalizedRange();
+        const data = activeData();
+        const totalCells = (rng.r2 - rng.r1 + 1) * (rng.c2 - rng.c1 + 1);
+        if (totalCells <= 1) {
+          const v = (data[rng.r1]?.[rng.c1] ?? '').trim();
+          el.calcSummaryBadge.textContent = v ? `Len: ${v.length}` : '';
+          return;
+        }
+        let nonEmpty = 0, numCount = 0, sum = 0, min = Infinity, max = -Infinity;
+        const maxScanR = Math.min(rng.r2, data.length - 1);
+        for (let r = rng.r1; r <= maxScanR; r++) {
+          for (let c = rng.c1; c <= rng.c2; c++) {
+            const raw = (data[r]?.[c] ?? '').trim();
+            if (raw !== '') {
+              nonEmpty++;
+              const n = Number(raw.replace(/,/g, ''));
+              if (!isNaN(n) && raw !== '') {
+                numCount++;
+                sum += n;
+                if (n < min) min = n;
+                if (n > max) max = n;
+              }
+            }
+          }
+        }
+        if (numCount > 0) {
+          const avg = (sum / numCount).toFixed(2).replace(/\.00$/, '');
+          const sumStr = Number.isInteger(sum) ? String(sum) : sum.toFixed(2);
+          el.calcSummaryBadge.textContent = `Count: ${nonEmpty} · Sum: ${sumStr} · Avg: ${avg} · Min: ${min} · Max: ${max}`;
+        } else {
+          el.calcSummaryBadge.textContent = `Count: ${nonEmpty}`;
+        }
+      }
+
+      function normalizeGrid(rows) {
+        const src = Array.isArray(rows) ? rows : [];
+        let maxC = MIN_COLS;
+        for (const r of src) if (r && r.length > maxC) maxC = r.length;
+        const targetR = Math.max(MIN_ROWS, src.length);
+        const out = new Array(targetR);
+        for (let i = 0; i < targetR; i++) {
+          const r = src[i];
+          const row = new Array(maxC).fill('');
+          if (Array.isArray(r)) {
+            for (let c = 0; c < r.length; c++) row[c] = r[c] == null ? '' : String(r[c]);
+          }
+          out[i] = row;
+        }
+        return out;
+      }
+
+      function getUsedBounds(grid) {
+        let lastRow = -1, lastCol = -1;
+        for (let r = 0; r < grid.length; r++) {
+          const row = grid[r];
+          for (let c = 0; c < row.length; c++) {
+            if (row[c] !== '') {
+              if (r > lastRow) lastRow = r;
+              if (c > lastCol) lastCol = c;
+            }
+          }
+        }
+        return { rows: lastRow < 0 ? 1 : lastRow + 1, cols: lastCol < 0 ? 1 : lastCol + 1 };
+      }
+
+      function trimToUsedRange(grid) {
+        const b = getUsedBounds(grid);
+        const out = new Array(b.rows);
+        for (let r = 0; r < b.rows; r++) out[r] = grid[r].slice(0, b.cols);
+        return out;
+      }
+
+      function getEffectiveSeparator() { return state.separator === '\\t' ? '\t' : (state.separator || '#~#'); }
+
+      function setSyncStatus(status, label) {
+        el.syncStatus.className = 'sync-pill ' + status;
+        el.syncLabel.textContent = label || (status === 'synced' ? 'Synced' : status === 'updating' ? 'Updating...' : 'Error');
+      }
+
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.toast.classList.remove('show'), 2300);
+      }
+
+      function showNotice(msg) { el.noticeText.textContent = msg; el.noticeBanner.classList.add('visible'); }
+      function hideNotice() { el.noticeBanner.classList.remove('visible'); }
+
+      function openModal(title, htmlBody, actions) {
+        el.modalTitle.textContent = title;
+        el.modalBody.innerHTML = htmlBody;
+        el.modalActions.innerHTML = '';
+        actions.forEach(a => {
+          const btn = document.createElement('button');
+          btn.className = 'btn ' + (a.className || '');
+          btn.textContent = a.label;
+          btn.addEventListener('click', () => {
+            if (a.keepOpen) { if (a.onClick) a.onClick(); return; }
+            closeModal();
+            if (a.onClick) a.onClick();
+          });
+          el.modalActions.appendChild(btn);
+        });
+        el.modalBackdrop.classList.add('visible');
+      }
+
+      function closeModal() { el.modalBackdrop.classList.remove('visible'); }
+
+      function normalizedRange() {
+        const r1 = Math.min(state.range.r1, state.range.r2);
+        const r2 = Math.max(state.range.r1, state.range.r2);
+        const c1 = Math.min(state.range.c1, state.range.c2);
+        const c2 = Math.max(state.range.c1, state.range.c2);
+        return { r1, r2, c1, c2 };
+      }
+
+      function computeDuplicates() {
+        const data = activeData();
+        const cols = data[0]?.length || 0;
+        const dupSets = {};
+        let totalDupCells = 0;
+        let activeCheckCols = 0;
+        for (let c = 0; c < cols; c++) {
+          if (!isDupCheckOn(c)) continue;
+          activeCheckCols++;
+          const counts = new Map();
+          const usedRows = getUsedBounds(data).rows;
+          for (let r = 0; r < usedRows; r++) {
+            const val = data[r][c];
+            if (val !== '') counts.set(val, (counts.get(val) || 0) + 1);
+          }
+          const dups = new Set();
+          counts.forEach((cnt, k) => { if (cnt > 1) { dups.add(k); totalDupCells += cnt; } });
+          dupSets[c] = dups;
+        }
+        el.dupFooterBadge.textContent = activeCheckCols === 0
+          ? 'Dup Check: OFF (enable via ▾ on col)'
+          : `Dup Check: ON (${activeCheckCols}/${cols} cols) · ${totalDupCells} duplicate cell(s)`;
+        return dupSets;
+      }
+
+      function computeVisibleRows() {
+        const data = activeData();
+        const filters = activeSheet().colFilters || {};
+        const activeFilterCols = Object.keys(filters).filter(k => filters[k] && filters[k].trim() !== '');
+        if (!activeFilterCols.length) {
+          state.visibleRowIndices = data.map((_, i) => i);
+          el.filterBadge.style.display = 'none';
+          el.btnClearFilter.style.display = 'none';
+          return;
+        }
+        const indices = [];
+        for (let r = 0; r < data.length; r++) {
+          if (state.freezeRow1 && r === 0) { indices.push(0); continue; }
+          let ok = true;
+          for (const cKey of activeFilterCols) {
+            const c = parseInt(cKey, 10);
+            const needle = filters[cKey].toLowerCase();
+            if (!String(data[r][c] || '').toLowerCase().includes(needle)) { ok = false; break; }
+          }
+          if (ok) indices.push(r);
+        }
+        state.visibleRowIndices = indices;
+        el.filterBadge.style.display = 'inline';
+        el.filterBadge.textContent = `Filtered (${indices.length}/${data.length})`;
+        el.btnClearFilter.style.display = 'inline-flex';
+      }
+
+      /* =========================================================
+       * 4. SERIALIZATION & TXT HIGHLIGHTING
+       * ========================================================= */
+      function escapeCell(val, sep, useEscape) {
+        const s = val == null ? '' : String(val);
+        if (!useEscape) return s;
+        let out = s.replace(/\\/g, '\\\\').replace(/\r\n|\r|\n/g, '\\n');
+        if (sep.length > 0) out = out.split(sep).join('\\' + sep);
+        return out;
+      }
+
+      function gridToTxt(grid) {
+        const sep = getEffectiveSeparator();
+        const useEscape = state.escapeSeparator;
+        const used = trimToUsedRange(grid);
+        return used.map(row => row.map(c => escapeCell(c, sep, useEscape)).join(sep)).join('\n');
+      }
+
+      function parseTxtToGrid(txt) {
+        const sep = getEffectiveSeparator();
+        const useEscape = state.escapeSeparator;
+        const lines = txt.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+        const rows = lines.map(line => {
+          if (!useEscape) return line.split(sep);
+          const cells = [];
+          let cur = '', i = 0;
+          while (i < line.length) {
+            if (line[i] === '\\') {
+              if (sep.length > 0 && line.startsWith(sep, i + 1)) { cur += sep; i += 1 + sep.length; continue; }
+              if (line[i + 1] === '\\') { cur += '\\'; i += 2; continue; }
+              if (line[i + 1] === 'n') { cur += '\n'; i += 2; continue; }
+              cur += '\\'; i += 1; continue;
+            }
+            if (sep.length > 0 && line.startsWith(sep, i)) { cells.push(cur); cur = ''; i += sep.length; continue; }
+            cur += line[i]; i += 1;
+          }
+          cells.push(cur);
+          return cells;
+        });
+        return normalizeGrid(rows);
+      }
+
+      function htmlEsc(s) {
+        return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function renderTxtHighlightsAndGutter() {
+        const text = el.txtEditor.value;
+        const lines = text.split('\n');
+        const activeRow = state.selected.r;
+        const sep = getEffectiveSeparator();
+        const sepEsc = sep.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const sepRx = sep ? new RegExp(sepEsc, 'g') : null;
+
+        // Gutter
+        const gutterHtml = lines.map((_, idx) =>
+          `<div class="txt-gutter-line${idx === activeRow ? ' active-line' : ''}">${idx + 1}</div>`
+        ).join('');
+        el.txtGutter.innerHTML = gutterHtml;
+
+        // Backdrop (cap highlight at 100k chars for instant speed)
+        if (text.length > 100000) {
+          el.txtBackdrop.textContent = text;
+          return;
+        }
+        const backdropHtml = lines.map((line, idx) => {
+          // Highlight trailing spaces
+          const trailMatch = /( +)$/.exec(line);
+          const core = trailMatch ? line.slice(0, trailMatch.index) : line;
+          const trail = trailMatch ? trailMatch[1] : '';
+          let safeCore = htmlEsc(core);
+          if (sepRx) {
+            const safeSep = htmlEsc(sep);
+            safeCore = safeCore.split(safeSep).join(`<span class="hl-sep">${safeSep}</span>`);
+          }
+          const safeTrail = trail ? `<span class="hl-trail">${trail}</span>` : '';
+          const content = (safeCore + safeTrail) || ' ';
+          return idx === activeRow ? `<span class="hl-line-active">${content}</span>` : content;
+        }).join('\n');
+        el.txtBackdrop.innerHTML = backdropHtml;
+      }
+
+      function scrollTxtToLine(lineIdx) {
+        const lineHeight = 13 * 1.65;
+        const targetTop = lineIdx * lineHeight;
+        const viewH = el.txtEditor.clientHeight || 300;
+        if (targetTop < el.txtEditor.scrollTop || targetTop > el.txtEditor.scrollTop + viewH - lineHeight * 2) {
+          el.txtEditor.scrollTop = Math.max(0, targetTop - viewH / 3);
+        }
+      }
+
+      /* =========================================================
+       * 5. UNDO / REDO HISTORY
+       * ========================================================= */
+      function snapshot() {
+        const compact = state.sheets.map(sh => Object.assign({}, sh, { data: trimToUsedRange(sh.data) }));
+        return {
+          sheets: JSON.parse(JSON.stringify(compact)),
+          activeSheetIndex: state.activeSheetIndex,
+          separator: state.separator
+        };
+      }
+
+      function pushHistory() {
+        state.undoStack.push(snapshot());
+        if (state.undoStack.length > 50) state.undoStack.shift();
+        state.redoStack = [];
+        updateHistoryButtons();
+      }
+
+      function updateHistoryButtons() {
+        el.btnUndo.disabled = state.undoStack.length === 0;
+        el.btnRedo.disabled = state.redoStack.length === 0;
+      }
+
+      function applySnapshot(snap) {
+        state.isSyncing = true;
+        state.sheets = snap.sheets.map(sh => Object.assign(createSheetObj(sh.name, normalizeGrid(sh.data)), sh, { data: normalizeGrid(sh.data) }));
+        state.activeSheetIndex = Math.min(snap.activeSheetIndex, state.sheets.length - 1);
+        state.separator = snap.separator;
+        el.sepInput.value = snap.separator;
+        renderSheetSelector();
+        renderGrid(true);
+        el.txtEditor.value = gridToTxt(activeData());
+        renderTxtHighlightsAndGutter();
+        updateStats();
+        scheduleAutoSave();
+        state.isSyncing = false;
+        setSyncStatus('synced', 'Synced');
+      }
+
+      function undo() {
+        if (!state.undoStack.length) return;
+        state.redoStack.push(snapshot());
+        applySnapshot(state.undoStack.pop());
+        updateHistoryButtons();
+      }
+
+      function redo() {
+        if (!state.redoStack.length) return;
+        state.undoStack.push(snapshot());
+        applySnapshot(state.redoStack.pop());
+        updateHistoryButtons();
+      }
+
+      /* =========================================================
+       * 6. VIRTUALIZED EXCEL GRID RENDERING
+       * ========================================================= */
+      function renderSheetSelector() {
+        el.sheetSelector.innerHTML = '';
+        state.sheets.forEach((s, idx) => {
+          const opt = document.createElement('option');
+          opt.value = String(idx);
+          opt.textContent = `${s.name} (${s.data.length}×${s.data[0]?.length || 0})`;
+          if (idx === state.activeSheetIndex) opt.selected = true;
+          el.sheetSelector.appendChild(opt);
+        });
+        el.btnDelSheet.disabled = state.sheets.length <= 1;
+      }
+
+      function renderHeaders() {
+        const cols = activeData()[0]?.length || 1;
+        const frag = document.createDocumentFragment();
+        const corner = document.createElement('div');
+        corner.className = 'grid-corner';
+        corner.textContent = '#';
+        frag.appendChild(corner);
+
+        for (let c = 0; c < cols; c++) {
+          const w = getColWidth(c);
+          const h = document.createElement('div');
+          h.className = 'col-header' + (state.selected.c === c ? ' active-col' : '');
+          h.style.width = w + 'px';
+          h.style.minWidth = w + 'px';
+          h.dataset.col = String(c);
+
+          const lbl = document.createElement('span');
+          lbl.className = 'col-header-label';
+          lbl.textContent = getColLabel(c);
+          lbl.title = `Column ${colLetter(c)} — click to select column, double-click to rename`;
+          if (isDupCheckOn(c)) {
+            const dot = document.createElement('span');
+            dot.className = 'col-dup-dot';
+            dot.title = 'Duplicate check ON';
+            lbl.appendChild(dot);
+          }
+
+          const menuBtn = document.createElement('button');
+          menuBtn.className = 'col-menu-btn';
+          menuBtn.textContent = '▾';
+          menuBtn.dataset.col = String(c);
+          menuBtn.title = 'Sort, filter & duplicate check';
+
+          const resizer = document.createElement('div');
+          resizer.className = 'col-resizer';
+          resizer.dataset.col = String(c);
+
+          h.appendChild(lbl);
+          h.appendChild(menuBtn);
+          h.appendChild(resizer);
+          frag.appendChild(h);
+        }
+        el.gridHeaderRow.innerHTML = '';
+        el.gridHeaderRow.appendChild(frag);
+      }
+
+      function buildRowElement(r, dupSets, invalidMap, matchSet, rng) {
+        const data = activeData();
+        const totalCols = data[0]?.length || 1;
+        const colors = activeSheet().cellColors || {};
+        const rowEl = document.createElement('div');
+        rowEl.className = 'grid-row';
+
+        const rh = document.createElement('div');
+        rh.className = 'row-header' + (state.selected.r === r ? ' active-row' : '');
+        rh.textContent = String(r + 1);
+        rh.dataset.row = String(r);
+        rowEl.appendChild(rh);
+
+        const rowData = data[r];
+        for (let c = 0; c < totalCols; c++) {
+          const w = getColWidth(c);
+          const cellEl = document.createElement('div');
+          const isSel = state.selected.r === r && state.selected.c === c;
+          const isMultiRange = rng.r1 !== rng.r2 || rng.c1 !== rng.c2;
+          const inRange = isMultiRange && r >= rng.r1 && r <= rng.r2 && c >= rng.c1 && c <= rng.c2;
+          const isMatch = matchSet.has(`${r}:${c}`);
+          const val = rowData[c] ?? '';
+          const isDup = dupSets[c] && dupSets[c].has(val);
+          const invalidMsg = invalidMap.get(`${r}:${c}`);
+
+          cellEl.className = 'grid-cell' +
+            (isSel ? ' selected' : '') +
+            (inRange ? ' in-range' : '') +
+            (inRange && r === rng.r1 ? ' range-top' : '') +
+            (inRange && r === rng.r2 ? ' range-bottom' : '') +
+            (inRange && c === rng.c1 ? ' range-left' : '') +
+            (inRange && c === rng.c2 ? ' range-right' : '') +
+            (isMatch ? ' match-highlight' : '') +
+            (isDup ? ' dup-cell' : '') +
+            (invalidMsg ? ' invalid-cell' : '');
+          cellEl.style.width = w + 'px';
+          cellEl.style.minWidth = w + 'px';
+          cellEl.dataset.r = String(r);
+          cellEl.dataset.c = String(c);
+          if (invalidMsg) cellEl.title = invalidMsg;
+          if (colors[`${r}:${c}`]) cellEl.style.background = colors[`${r}:${c}`];
+
+          const inp = document.createElement('input');
+          inp.type = 'text';
+          inp.className = 'cell-input';
+          inp.value = val;
+          inp.dataset.r = String(r);
+          inp.dataset.c = String(c);
+          inp.setAttribute('aria-label', `Row ${r + 1} Column ${getColLabel(c)}`);
+          cellEl.appendChild(inp);
+
+          if (r === rng.r2 && c === rng.c2) {
+            const handle = document.createElement('div');
+            handle.className = 'cell-fill-handle';
+            handle.title = 'Drag to auto-fill cells';
+            cellEl.appendChild(handle);
+          }
+
+          rowEl.appendChild(cellEl);
+        }
+        return rowEl;
+      }
+
+      function renderVisibleRows() {
+        computeVisibleRows();
+        const dupSets = computeDuplicates();
+        const invalidMap = computeValidationIssues();
+        const matchSet = new Set(state.findMatches.map(m => `${m.r}:${m.c}`));
+        const rng = normalizedRange();
+
+        // Frozen Row 1
+        el.gridFrozenRow.innerHTML = '';
+        let rowList = state.visibleRowIndices;
+        if (state.freezeRow1 && rowList.length > 0 && rowList[0] === 0) {
+          el.gridFrozenRow.appendChild(buildRowElement(0, dupSets, invalidMap, matchSet, rng));
+          rowList = rowList.slice(1);
+        }
+
+        const totalRows = rowList.length;
+        el.gridSpacer.style.height = (totalRows * ROW_HEIGHT) + 'px';
+
+        const scrollTop = el.gridContainer.scrollTop;
+        const viewHeight = el.gridContainer.clientHeight || 500;
+        const buffer = 8;
+        const startIdx = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - buffer);
+        const endIdx = Math.min(totalRows - 1, Math.ceil((scrollTop + viewHeight) / ROW_HEIGHT) + buffer);
+
+        el.gridRows.style.transform = `translateY(${startIdx * ROW_HEIGHT}px)`;
+        const frag = document.createDocumentFragment();
+        for (let i = startIdx; i <= endIdx; i++) {
+          frag.appendChild(buildRowElement(rowList[i], dupSets, invalidMap, matchSet, rng));
+        }
+        el.gridRows.innerHTML = '';
+        el.gridRows.appendChild(frag);
+      }
+
+      function renderGrid(fullHeader = true) {
+        if (fullHeader) renderHeaders();
+        renderVisibleRows();
+        updateSelectedLabel();
+        updateStats();
+      }
+
+      function updateSelectedLabel() {
+        const rng = normalizedRange();
+        if (rng.r1 !== rng.r2 || rng.c1 !== rng.c2) {
+          el.selectedCellLabel.textContent = `Range: ${getColLabel(rng.c1)}${rng.r1 + 1}:${getColLabel(rng.c2)}${rng.r2 + 1}`;
+        } else {
+          el.selectedCellLabel.textContent = `Cell: ${getColLabel(state.selected.c)}${state.selected.r + 1}`;
+        }
+        updateCalcSummary();
+      }
+
+      function updateStats() {
+        const data = activeData();
+        const ub = getUsedBounds(data);
+        el.excelStats.textContent = `${data.length} rows × ${data[0]?.length || 0} cols (${ub.rows}×${ub.cols} used)`;
+        const txt = el.txtEditor.value;
+        el.txtStats.textContent = `${txt.length === 0 ? 0 : txt.split('\n').length} lines · ${txt.length} chars`;
+        el.sepBadge.textContent = `Sep: ${state.separator === '\\t' ? 'TAB' : state.separator}`;
+        el.escapeBadge.textContent = state.escapeSeparator ? 'Escaping: ON (\\sep)' : 'Escaping: OFF (raw)';
+      }
+
+      /* =========================================================
+       * 7. TWO-WAY LIVE SYNCHRONIZATION
+       * ========================================================= */
+      function syncExcelToTxt() {
+        if (state.isSyncing) return;
+        state.isSyncing = true;
+        setSyncStatus('updating', 'Updating...');
+        try {
+          el.txtEditor.value = gridToTxt(activeData());
+          renderTxtHighlightsAndGutter();
+          updateStats();
+          scheduleAutoSave();
+          setSyncStatus('synced', 'Synced');
+        } catch (err) {
+          setSyncStatus('error', 'Error');
+          showNotice('Sync error: ' + err.message);
+        } finally {
+          state.isSyncing = false;
+        }
+      }
+
+      function syncTxtToExcel() {
+        if (state.isSyncing) return;
+        state.isSyncing = true;
+        setSyncStatus('updating', 'Updating...');
+        try {
+          const parsed = parseTxtToGrid(el.txtEditor.value);
+          activeSheet().data = parsed;
+          if (state.selected.r >= parsed.length) state.selected.r = parsed.length - 1;
+          if (state.selected.c >= parsed[0].length) state.selected.c = parsed[0].length - 1;
+          renderSheetSelector();
+          renderGrid(true);
+          renderTxtHighlightsAndGutter();
+          scheduleAutoSave();
+          setSyncStatus('synced', 'Synced');
+        } catch (err) {
+          setSyncStatus('error', 'Error');
+          showNotice('TXT parse error: ' + err.message);
+        } finally {
+          state.isSyncing = false;
+        }
+      }
+
+      /* =========================================================
+       * 8. GRID INTERACTION, RANGE SELECTION, & CURSOR-ROW SYNC
+       * ========================================================= */
+      el.gridContainer.addEventListener('scroll', () => renderVisibleRows());
+
+      function updateRangeVisuals() {
+        const rng = normalizedRange();
+        const isMulti = rng.r1 !== rng.r2 || rng.c1 !== rng.c2;
+        el.gridContainer.querySelectorAll('.cell-fill-handle').forEach(h => h.remove());
+        el.gridContainer.querySelectorAll('.grid-cell').forEach(cell => {
+          const r = parseInt(cell.dataset.r, 10);
+          const c = parseInt(cell.dataset.c, 10);
+          const inR = isMulti && r >= rng.r1 && r <= rng.r2 && c >= rng.c1 && c <= rng.c2;
+          cell.classList.toggle('in-range', inR);
+          cell.classList.toggle('range-top', inR && r === rng.r1);
+          cell.classList.toggle('range-bottom', inR && r === rng.r2);
+          cell.classList.toggle('range-left', inR && c === rng.c1);
+          cell.classList.toggle('range-right', inR && c === rng.c2);
+          cell.classList.toggle('selected', r === state.selected.r && c === state.selected.c);
+          if (r === rng.r2 && c === rng.c2) {
+            const handle = document.createElement('div');
+            handle.className = 'cell-fill-handle';
+            handle.title = 'Drag to auto-fill cells';
+            cell.appendChild(handle);
+          }
+        });
+        updateSelectedLabel();
+      }
+
+      let dragAnchor = { r: 0, c: 0 };
+      let fillDragState = null;
+
+      function incrementPatternValue(baseVal, stepOffset) {
+        const s = String(baseVal ?? '');
+        const m = /^(.*?)(\d+)$/.exec(s);
+        if (m) {
+          const prefix = m[1];
+          const numStr = m[2];
+          const nextNum = Math.max(0, parseInt(numStr, 10) + stepOffset);
+          const padded = String(nextNum).padStart(numStr.length, '0');
+          return prefix + padded;
+        }
+        return s;
+      }
+
+      function applyAutoFill(srcRng, targetRng) {
+        pushHistory();
+        const data = activeData();
+        const srcRows = srcRng.r2 - srcRng.r1 + 1;
+        const srcCols = srcRng.c2 - srcRng.c1 + 1;
+        let filled = 0;
+
+        for (let r = targetRng.r1; r <= targetRng.r2; r++) {
+          for (let c = targetRng.c1; c <= targetRng.c2; c++) {
+            if (r >= srcRng.r1 && r <= srcRng.r2 && c >= srcRng.c1 && c <= srcRng.c2) continue;
+            const sr = srcRng.r1 + (((r - srcRng.r1) % srcRows + srcRows) % srcRows);
+            const sc = srcRng.c1 + (((c - srcRng.c1) % srcCols + srcCols) % srcCols);
+            const stepR = r > srcRng.r2 ? (r - srcRng.r2) : (r < srcRng.r1 ? (r - srcRng.r1) : 0);
+            const stepC = c > srcRng.c2 ? (c - srcRng.c2) : (c < srcRng.c1 ? (c - srcRng.c1) : 0);
+            const val = data[sr]?.[sc] ?? '';
+            if (stepR !== 0 && srcRows === 2 && !isNaN(Number(data[srcRng.r1]?.[sc])) && !isNaN(Number(data[srcRng.r2]?.[sc])) && data[srcRng.r1][sc] !== '' && data[srcRng.r2][sc] !== '') {
+              const d = Number(data[srcRng.r2][sc]) - Number(data[srcRng.r1][sc]);
+              data[r][c] = String(Number(data[srcRng.r2][sc]) + d * stepR);
+            } else if (stepR !== 0) {
+              data[r][c] = incrementPatternValue(val, stepR);
+            } else {
+              data[r][c] = incrementPatternValue(val, stepC);
+            }
+            filled++;
+          }
+        }
+        state.range = { ...targetRng };
+        renderGrid(false);
+        syncExcelToTxt();
+        if (filled > 0) showToast(`Auto-filled ${filled} cell(s)`);
+      }
+
+      function getSelectedRangeTsv() {
+        const rng = normalizedRange();
+        const data = activeData();
+        const lines = [];
+        for (let r = rng.r1; r <= rng.r2; r++) {
+          const cols = [];
+          for (let c = rng.c1; c <= rng.c2; c++) cols.push(data[r]?.[c] || '');
+          lines.push(cols.join('\t'));
+        }
+        return lines.join('\n');
+      }
+
+      function clearSelectedRangeCells() {
+        const rng = normalizedRange();
+        pushHistory();
+        const data = activeData();
+        for (let r = rng.r1; r <= rng.r2; r++) {
+          for (let c = rng.c1; c <= rng.c2; c++) {
+            if (data[r]) data[r][c] = '';
+          }
+        }
+        renderGrid(false);
+        syncExcelToTxt();
+        showToast('Cleared selected cells');
+      }
+
+      el.gridContainer.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+
+        // Auto-fill handle drag
+        if (e.target.closest('.cell-fill-handle')) {
+          e.preventDefault();
+          e.stopPropagation();
+          const src = normalizedRange();
+          fillDragState = { src, target: { ...src } };
+          el.gridContainer.classList.add('selecting-range');
+          return;
+        }
+
+        // Corner '#' selects all used cells
+        if (e.target.closest('.grid-corner')) {
+          e.preventDefault();
+          const ub = getUsedBounds(activeData());
+          state.selected = { r: 0, c: 0 };
+          state.range = { r1: 0, c1: 0, r2: Math.max(0, ub.rows - 1), c2: Math.max(0, ub.cols - 1) };
+          updateRangeVisuals();
+          el.gridContainer.focus({ preventScroll: true });
+          return;
+        }
+
+        // Row header click selects entire row
+        const rowHdr = e.target.closest('.row-header');
+        if (rowHdr) {
+          e.preventDefault();
+          const r = parseInt(rowHdr.dataset.row, 10);
+          const ub = getUsedBounds(activeData());
+          const maxC = Math.max(0, ub.cols - 1);
+          if (e.shiftKey) {
+            state.range = { r1: state.selected.r, c1: 0, r2: r, c2: maxC };
+          } else {
+            state.selected = { r, c: 0 };
+            state.range = { r1: r, c1: 0, r2: r, c2: maxC };
+          }
+          updateRangeVisuals();
+          el.gridContainer.focus({ preventScroll: true });
+          return;
+        }
+
+        const cell = e.target.closest('.grid-cell');
+        if (!cell) return;
+        const r = parseInt(cell.dataset.r, 10);
+        const c = parseInt(cell.dataset.c, 10);
+        if (e.shiftKey) {
+          e.preventDefault();
+          state.range.r2 = r;
+          state.range.c2 = c;
+          window.getSelection()?.removeAllRanges();
+        } else {
+          state.selected = { r, c };
+          state.range = { r1: r, c1: c, r2: r, c2: c };
+          dragAnchor = { r, c };
+          state.isDraggingRange = true;
+        }
+        updateRangeVisuals();
+      });
+
+      document.addEventListener('mousemove', (e) => {
+        if (fillDragState) {
+          const hit = document.elementFromPoint(e.clientX, e.clientY);
+          const cell = hit && hit.closest ? hit.closest('.grid-cell') : null;
+          if (cell && el.gridContainer.contains(cell)) {
+            const r = parseInt(cell.dataset.r, 10);
+            const c = parseInt(cell.dataset.c, 10);
+            const s = fillDragState.src;
+            const dR = r > s.r2 ? r - s.r2 : (r < s.r1 ? s.r1 - r : 0);
+            const dC = c > s.c2 ? c - s.c2 : (c < s.c1 ? s.c1 - c : 0);
+            const t = { ...s };
+            if (dR >= dC) {
+              if (r > s.r2) t.r2 = r;
+              else if (r < s.r1) t.r1 = r;
+            } else {
+              if (c > s.c2) t.c2 = c;
+              else if (c < s.c1) t.c1 = c;
+            }
+            fillDragState.target = t;
+            el.gridContainer.querySelectorAll('.grid-cell').forEach(cl => {
+              const cr = parseInt(cl.dataset.r, 10);
+              const cc = parseInt(cl.dataset.c, 10);
+              const inT = cr >= t.r1 && cr <= t.r2 && cc >= t.c1 && cc <= t.c2;
+              const inS = cr >= s.r1 && cr <= s.r2 && cc >= s.c1 && cc <= s.c2;
+              cl.classList.toggle('fill-preview', inT && !inS);
+            });
+          }
+          return;
+        }
+
+        if (!state.isDraggingRange) return;
+        const hit = document.elementFromPoint(e.clientX, e.clientY);
+        const cell = hit && hit.closest ? hit.closest('.grid-cell') : null;
+        if (!cell || !el.gridContainer.contains(cell)) return;
+        const r = parseInt(cell.dataset.r, 10);
+        const c = parseInt(cell.dataset.c, 10);
+        if (r !== dragAnchor.r || c !== dragAnchor.c) {
+          el.gridContainer.classList.add('selecting-range');
+          window.getSelection()?.removeAllRanges();
+          if (document.activeElement && document.activeElement.classList.contains('cell-input')) {
+            el.gridContainer.focus({ preventScroll: true });
+          }
+        }
+        if (state.range.r2 !== r || state.range.c2 !== c) {
+          state.range.r2 = r;
+          state.range.c2 = c;
+          updateRangeVisuals();
+        }
+      });
+
+      document.addEventListener('mouseup', () => {
+        if (fillDragState) {
+          const { src, target } = fillDragState;
+          fillDragState = null;
+          el.gridContainer.classList.remove('selecting-range');
+          el.gridContainer.querySelectorAll('.grid-cell.fill-preview').forEach(cl => cl.classList.remove('fill-preview'));
+          if (target.r1 !== src.r1 || target.r2 !== src.r2 || target.c1 !== src.c1 || target.c2 !== src.c2) {
+            applyAutoFill(src, target);
+          }
+        }
+        if (state.isDraggingRange) {
+          state.isDraggingRange = false;
+          el.gridContainer.classList.remove('selecting-range');
+        }
+      });
+
+      el.gridContainer.addEventListener('focusin', (e) => {
+        const inp = e.target.closest('.cell-input');
+        if (!inp) return;
+        const r = parseInt(inp.dataset.r, 10);
+        const c = parseInt(inp.dataset.c, 10);
+        state.selected = { r, c };
+        updateSelectedLabel();
+        el.gridHeaderRow.querySelectorAll('.col-header').forEach((h, idx) => h.classList.toggle('active-col', idx === c));
+        el.gridContainer.querySelectorAll('.row-header').forEach(rh => rh.classList.toggle('active-row', parseInt(rh.dataset.row, 10) === r));
+        el.gridContainer.querySelectorAll('.grid-cell.selected').forEach(cell => cell.classList.remove('selected'));
+        inp.parentElement.classList.add('selected');
+        // Cursor-to-row sync: highlight & scroll TXT line
+        renderTxtHighlightsAndGutter();
+        scrollTxtToLine(r);
+      });
+
+      let cellEditPushed = false;
+      el.gridContainer.addEventListener('input', (e) => {
+        const inp = e.target.closest('.cell-input');
+        if (!inp) return;
+        if (!cellEditPushed) { pushHistory(); cellEditPushed = true; }
+        const r = parseInt(inp.dataset.r, 10);
+        const c = parseInt(inp.dataset.c, 10);
+        activeData()[r][c] = inp.value;
+        computeDuplicates();
+        computeValidationIssues();
+        updateCalcSummary();
+        syncExcelToTxt();
+      });
+
+      el.gridContainer.addEventListener('focusout', () => { cellEditPushed = false; });
+
+      el.gridContainer.addEventListener('keydown', (e) => {
+        const data = activeData();
+        const rng = normalizedRange();
+        const isMulti = rng.r1 !== rng.r2 || rng.c1 !== rng.c2;
+
+        // Multi-cell copy & delete when focus is on gridContainer or a cell-input
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && isMulti) {
+          e.preventDefault();
+          const tsv = getSelectedRangeTsv();
+          navigator.clipboard?.writeText(tsv).catch(() => {});
+          showToast('Copied selected cells');
+          return;
+        }
+
+        if ((e.key === 'Delete' || e.key === 'Backspace') && isMulti) {
+          e.preventDefault();
+          clearSelectedRangeCells();
+          return;
+        }
+
+        // Shift+Arrow extends selection range like Excel
+        if (e.shiftKey && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+          e.preventDefault();
+          if (e.key === 'ArrowDown') state.range.r2 = Math.min(data.length - 1, state.range.r2 + 1);
+          if (e.key === 'ArrowUp') state.range.r2 = Math.max(0, state.range.r2 - 1);
+          if (e.key === 'ArrowRight') state.range.c2 = Math.min((data[0]?.length || 1) - 1, state.range.c2 + 1);
+          if (e.key === 'ArrowLeft') state.range.c2 = Math.max(0, state.range.c2 - 1);
+          updateRangeVisuals();
+          return;
+        }
+
+        const inp = e.target.closest('.cell-input');
+        if (!inp) return;
+        const r = parseInt(inp.dataset.r, 10);
+        const c = parseInt(inp.dataset.c, 10);
+        let nr = r, nc = c;
+        if (e.key === 'Enter') { e.preventDefault(); nr = Math.min(data.length - 1, r + 1); }
+        else if (e.key === 'Tab') {
+          e.preventDefault();
+          if (e.shiftKey) { if (c > 0) nc = c - 1; else if (r > 0) { nr = r - 1; nc = data[0].length - 1; } }
+          else { if (c < data[0].length - 1) nc = c + 1; else if (r < data.length - 1) { nr = r + 1; nc = 0; } }
+        }
+        else if (e.key === 'ArrowDown') nr = Math.min(data.length - 1, r + 1);
+        else if (e.key === 'ArrowUp') nr = Math.max(0, r - 1);
+        else if (e.key === 'ArrowRight' && inp.selectionStart === inp.value.length) nc = Math.min(data[0].length - 1, c + 1);
+        else if (e.key === 'ArrowLeft' && inp.selectionStart === 0) nc = Math.max(0, c - 1);
+        else return;
+        if (nr !== r || nc !== c) focusCell(nr, nc);
+      });
+
+      // Multi-cell TSV paste + Paste single value to selected range
+      el.gridContainer.addEventListener('paste', (e) => {
+        const text = (e.clipboardData || window.clipboardData).getData('text');
+        if (text == null) return;
+        const rng = normalizedRange();
+        const isMulti = rng.r1 !== rng.r2 || rng.c1 !== rng.c2;
+        if (!text.includes('\t') && !text.includes('\n')) {
+          if (isMulti) {
+            e.preventDefault();
+            pushHistory();
+            const data = activeData();
+            for (let r = rng.r1; r <= rng.r2; r++) {
+              for (let c = rng.c1; c <= rng.c2; c++) data[r][c] = text;
+            }
+            renderGrid(false);
+            syncExcelToTxt();
+            showToast('Pasted value to selected range');
+          }
+          return;
+        }
+        const inp = e.target.closest('.cell-input');
+        const startR = inp ? parseInt(inp.dataset.r, 10) : rng.r1;
+        const startC = inp ? parseInt(inp.dataset.c, 10) : rng.c1;
+        e.preventDefault();
+        pushHistory();
+        const pastedRows = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').map(l => l.split('\t'));
+        const data = activeData();
+        const neededRows = startR + pastedRows.length;
+        const maxPastedCols = Math.max(...pastedRows.map(r => r.length));
+        const neededCols = Math.max(data[0].length, startC + maxPastedCols);
+        while (data.length < neededRows) data.push(new Array(neededCols).fill(''));
+        for (let i = 0; i < data.length; i++) while (data[i].length < neededCols) data[i].push('');
+        pastedRows.forEach((pRow, dr) => pRow.forEach((val, dc) => { data[startR + dr][startC + dc] = val; }));
+        renderGrid(true);
+        syncExcelToTxt();
+        showToast(`Pasted ${pastedRows.length} row(s)`);
+      });
+
+      function focusCell(r, c) {
+        state.selected = { r, c };
+        state.range = { r1: r, c1: c, r2: r, c2: c };
+        const top = r * ROW_HEIGHT;
+        const viewH = el.gridContainer.clientHeight;
+        if (top < el.gridContainer.scrollTop) el.gridContainer.scrollTop = top;
+        else if (top + ROW_HEIGHT > el.gridContainer.scrollTop + viewH - 40) el.gridContainer.scrollTop = top - viewH + ROW_HEIGHT + 44;
+        renderGrid(true);
+        const target = el.gridContainer.querySelector(`.cell-input[data-r="${r}"][data-c="${c}"]`);
+        if (target) target.focus();
+      }
+
+      /* =========================================================
+       * 9. TXT EDITOR INTERACTION & CURSOR-TO-EXCEL SYNC
+       * ========================================================= */
+      function syncTxtCursorToExcelRow() {
+        const pos = el.txtEditor.selectionStart || 0;
+        const lineIdx = el.txtEditor.value.slice(0, pos).split('\n').length - 1;
+        const maxR = activeData().length - 1;
+        const targetR = Math.min(Math.max(0, lineIdx), maxR);
+        if (state.selected.r !== targetR) {
+          state.selected.r = targetR;
+          state.range = { r1: targetR, c1: state.selected.c, r2: targetR, c2: state.selected.c };
+          const top = targetR * ROW_HEIGHT;
+          const viewH = el.gridContainer.clientHeight;
+          if (top < el.gridContainer.scrollTop || top > el.gridContainer.scrollTop + viewH - 60) {
+            el.gridContainer.scrollTop = Math.max(0, top - viewH / 3);
+          }
+          renderVisibleRows();
+          updateSelectedLabel();
+        }
+        renderTxtHighlightsAndGutter();
+      }
+
+      el.txtEditor.addEventListener('scroll', () => {
+        el.txtBackdrop.scrollTop = el.txtEditor.scrollTop;
+        el.txtBackdrop.scrollLeft = el.txtEditor.scrollLeft;
+        el.txtGutter.scrollTop = el.txtEditor.scrollTop;
+      });
+
+      el.txtEditor.addEventListener('click', syncTxtCursorToExcelRow);
+      el.txtEditor.addEventListener('keyup', (e) => {
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown'].includes(e.key)) {
+          syncTxtCursorToExcelRow();
+        }
+      });
+
+      let txtEditTimer = null;
+      el.txtEditor.addEventListener('input', () => {
+        clearTimeout(txtEditTimer);
+        const isLarge = el.txtEditor.value.length > 50000;
+        if (isLarge) {
+          setSyncStatus('updating', 'Updating...');
+          txtEditTimer = setTimeout(() => { pushHistory(); syncTxtToExcel(); }, 120);
+        } else {
+          if (!txtEditTimer) pushHistory();
+          txtEditTimer = setTimeout(() => { txtEditTimer = null; }, 500);
+          syncTxtToExcel();
+        }
+      });
+
+      /* =========================================================
+       * 10. RESIZABLE SPLIT PANE & COLUMN RESIZING
+       * ========================================================= */
+      let isResizingSplit = false;
+      el.splitDivider.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        isResizingSplit = true;
+        el.splitDivider.classList.add('dragging');
+      });
+      document.addEventListener('mousemove', (e) => {
+        if (!isResizingSplit) return;
+        const rect = el.workspace.getBoundingClientRect();
+        const pct = Math.min(76, Math.max(24, ((e.clientX - rect.left) / rect.width) * 100));
+        document.documentElement.style.setProperty('--left-pane', pct.toFixed(2) + '%');
+      });
+      document.addEventListener('mouseup', () => {
+        if (isResizingSplit) { isResizingSplit = false; el.splitDivider.classList.remove('dragging'); }
+      });
+
+      let colResizeState = null;
+      el.gridHeaderRow.addEventListener('mousedown', (e) => {
+        const resizer = e.target.closest('.col-resizer');
+        if (!resizer) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const col = parseInt(resizer.dataset.col, 10);
+        colResizeState = { col, startX: e.clientX, startW: getColWidth(col) };
+      });
+      document.addEventListener('mousemove', (e) => {
+        if (!colResizeState) return;
+        const newW = Math.max(60, Math.min(480, colResizeState.startW + (e.clientX - colResizeState.startX)));
+        activeSheet().colWidths[colResizeState.col] = newW;
+        renderGrid(true);
+      });
+      document.addEventListener('mouseup', () => {
+        if (colResizeState) { colResizeState = null; scheduleAutoSave(); }
+      });
+
+      /* =========================================================
+       * 11. COLUMN HEADER MENU (RENAME, SELECT, SORT, FILTER, DUP)
+       * ========================================================= */
+      function setColumnCustomName(c, newName) {
+        if (!activeSheet().colNames) activeSheet().colNames = {};
+        const clean = String(newName || '').trim();
+        if (clean) activeSheet().colNames[c] = clean;
+        else delete activeSheet().colNames[c];
+        renderHeaders();
+        updateSelectedLabel();
+        scheduleAutoSave();
+      }
+
+      // Click column header to select column (excluding ▾ menu, resizer, inline edit)
+      el.gridHeaderRow.addEventListener('click', (e) => {
+        const btn = e.target.closest('.col-menu-btn');
+        if (btn) {
+          e.stopPropagation();
+          const c = parseInt(btn.dataset.col, 10);
+          state.popoverCol = c;
+          el.colPopoverTitle.textContent = `Column ${colLetter(c)} (${getColLabel(c)})`;
+          el.colNameInput.value = (activeSheet().colNames && activeSheet().colNames[c]) || '';
+          el.colFilterInput.value = activeSheet().colFilters[c] || '';
+          el.colDupToggle.checked = isDupCheckOn(c);
+          el.colRuleSelect.value = (activeSheet().colRules && activeSheet().colRules[c]) || '';
+          const rect = btn.getBoundingClientRect();
+          el.colPopover.style.left = Math.min(window.innerWidth - 230, rect.left) + 'px';
+          el.colPopover.style.top = (rect.bottom + 4) + 'px';
+          el.colPopover.classList.add('visible');
+          return;
+        }
+
+        if (e.target.closest('.col-resizer') || e.target.closest('.col-header-edit')) return;
+        const hdr = e.target.closest('.col-header');
+        if (!hdr) return;
+        const c = parseInt(hdr.dataset.col, 10);
+        const ub = getUsedBounds(activeData());
+        const maxR = Math.max(0, ub.rows - 1);
+        if (e.shiftKey) {
+          state.range = { r1: 0, c1: state.selected.c, r2: maxR, c2: c };
+        } else {
+          state.selected = { r: 0, c };
+          state.range = { r1: 0, c1: c, r2: maxR, c2: c };
+        }
+        updateRangeVisuals();
+        el.gridContainer.focus({ preventScroll: true });
+      });
+
+      // Double-click column header to rename inline
+      el.gridHeaderRow.addEventListener('dblclick', (e) => {
+        if (e.target.closest('.col-menu-btn') || e.target.closest('.col-resizer')) return;
+        const hdr = e.target.closest('.col-header');
+        if (!hdr) return;
+        const c = parseInt(hdr.dataset.col, 10);
+        const lbl = hdr.querySelector('.col-header-label');
+        if (!lbl) return;
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'col-header-edit';
+        input.value = (activeSheet().colNames && activeSheet().colNames[c]) || '';
+        input.placeholder = colLetter(c);
+        input.maxLength = 40;
+        lbl.replaceWith(input);
+        input.focus();
+        input.select();
+
+        let done = false;
+        const commit = (save) => {
+          if (done) return;
+          done = true;
+          if (save) {
+            pushHistory();
+            setColumnCustomName(c, input.value);
+            showToast(`Renamed column ${colLetter(c)} to "${getColLabel(c)}"`);
+          } else {
+            renderHeaders();
+          }
+        };
+        input.addEventListener('keydown', (ev) => {
+          ev.stopPropagation();
+          if (ev.key === 'Enter') commit(true);
+          else if (ev.key === 'Escape') commit(false);
+        });
+        input.addEventListener('blur', () => commit(true));
+      });
+
+      el.colNameInput.addEventListener('input', () => {
+        if (state.popoverCol < 0) return;
+        setColumnCustomName(state.popoverCol, el.colNameInput.value);
+        el.colPopoverTitle.textContent = `Column ${colLetter(state.popoverCol)} (${getColLabel(state.popoverCol)})`;
+      });
+
+      el.colNameReset.addEventListener('click', () => {
+        if (state.popoverCol < 0) return;
+        el.colNameInput.value = '';
+        setColumnCustomName(state.popoverCol, '');
+        el.colPopoverTitle.textContent = `Column ${colLetter(state.popoverCol)} (${getColLabel(state.popoverCol)})`;
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#colPopover') && !e.target.closest('.col-menu-btn')) {
+          el.colPopover.classList.remove('visible');
+        }
+      });
+
+      function sortByColumn(col, dir) {
+        pushHistory();
+        const data = activeData();
+        const used = trimToUsedRange(data);
+        const header = state.freezeRow1 && used.length > 1 ? [used[0]] : [];
+        const body = state.freezeRow1 && used.length > 1 ? used.slice(1) : used.slice();
+        body.sort((a, b) => {
+          const va = a[col] || '', vb = b[col] || '';
+          const na = Number(va), nb = Number(vb);
+          if (va !== '' && vb !== '' && !isNaN(na) && !isNaN(nb)) return dir * (na - nb);
+          return dir * va.localeCompare(vb, undefined, { numeric: true, sensitivity: 'base' });
+        });
+        activeSheet().data = normalizeGrid(header.concat(body));
+        el.colPopover.classList.remove('visible');
+        renderGrid(true);
+        syncExcelToTxt();
+        showToast(`Sorted Column ${getColLabel(col)} ${dir > 0 ? 'A→Z' : 'Z→A'}`);
+      }
+
+      el.colSortAsc.addEventListener('click', () => sortByColumn(state.popoverCol, 1));
+      el.colSortDesc.addEventListener('click', () => sortByColumn(state.popoverCol, -1));
+      el.colFilterInput.addEventListener('input', () => {
+        activeSheet().colFilters[state.popoverCol] = el.colFilterInput.value;
+        renderVisibleRows();
+      });
+      el.colDupToggle.addEventListener('change', () => {
+        activeSheet().dupCheckCols[state.popoverCol] = el.colDupToggle.checked;
+        renderGrid(true);
+        scheduleAutoSave();
+      });
+      el.colRuleSelect.addEventListener('change', () => {
+        if (!activeSheet().colRules) activeSheet().colRules = {};
+        const v = el.colRuleSelect.value;
+        if (v) activeSheet().colRules[state.popoverCol] = v;
+        else delete activeSheet().colRules[state.popoverCol];
+        renderVisibleRows();
+        scheduleAutoSave();
+      });
+      el.btnClearFilter.addEventListener('click', () => {
+        activeSheet().colFilters = {};
+        renderVisibleRows();
+      });
+
+      /* =========================================================
+       * 12. WORKSHEET MANAGEMENT & TOOLBAR ACTIONS
+       * ========================================================= */
+      el.btnAddSheet.addEventListener('click', () => {
+        pushHistory();
+        const name = `Sheet${state.sheets.length + 1}`;
+        state.sheets.push(createSheetObj(name, normalizeGrid([['']])));
+        state.activeSheetIndex = state.sheets.length - 1;
+        state.selected = { r: 0, c: 0 };
+        renderSheetSelector();
+        renderGrid(true);
+        syncExcelToTxt();
+        showToast(`Added ${name}`);
+      });
+
+      el.btnRenameSheet.addEventListener('click', () => {
+        const curName = activeSheet().name;
+        openModal('Rename Worksheet', `<input id="renameSheetInput" class="modal-field" type="text" value="${htmlEsc(curName)}" maxlength="31" />`, [
+          { label: 'Cancel' },
+          {
+            label: 'Save',
+            className: 'btn-primary',
+            onClick: () => {
+              const v = document.getElementById('renameSheetInput').value.trim();
+              if (v) { pushHistory(); activeSheet().name = v; renderSheetSelector(); scheduleAutoSave(); }
+            }
+          }
+        ]);
+      });
+
+      el.btnDelSheet.addEventListener('click', () => {
+        if (state.sheets.length <= 1) return;
+        const curName = activeSheet().name;
+        openModal('Delete Worksheet?', `Delete "${htmlEsc(curName)}"? You can undo with Ctrl+Z.`, [
+          { label: 'Cancel' },
+          {
+            label: 'Delete',
+            className: 'btn-danger',
+            onClick: () => {
+              pushHistory();
+              state.sheets.splice(state.activeSheetIndex, 1);
+              state.activeSheetIndex = Math.max(0, state.activeSheetIndex - 1);
+              renderSheetSelector();
+              renderGrid(true);
+              syncExcelToTxt();
+            }
+          }
+        ]);
+      });
+
+
+
+      el.btnAddCol.addEventListener('click', () => {
+        pushHistory();
+        const data = activeData();
+        const insertAt = Math.min(data[0].length, state.selected.c + 1);
+        data.forEach(row => row.splice(insertAt, 0, ''));
+        shiftColMeta(activeSheet(), insertAt, 1);
+        state.selected.c = insertAt;
+        renderSheetSelector();
+        renderGrid(true);
+        syncExcelToTxt();
+      });
+
+      el.btnDelCol.addEventListener('click', () => {
+        pushHistory();
+        const data = activeData();
+        if (data[0].length <= 1) data.forEach(row => { row[0] = ''; });
+        else {
+          const delAt = state.selected.c;
+          data.forEach(row => row.splice(delAt, 1));
+          shiftColMeta(activeSheet(), delAt, -1);
+          if (state.selected.c >= data[0].length) state.selected.c = data[0].length - 1;
+        }
+        renderSheetSelector();
+        renderGrid(true);
+        syncExcelToTxt();
+      });
+
+      el.btnSplitCol.addEventListener('click', () => {
+        const c = state.selected.c;
+        openModal(`Split Column ${colLetter(c)}`, `Delimiter to split by:<input id="splitDelimIn" class="modal-field" type="text" value="," />`, [
+          { label: 'Cancel' },
+          {
+            label: 'Split',
+            className: 'btn-primary',
+            onClick: () => {
+              const delim = document.getElementById('splitDelimIn').value;
+              if (!delim) return;
+              pushHistory();
+              const data = activeData();
+              const splitRows = data.map(r => (r[c] || '').split(delim));
+              const maxParts = Math.max(1, ...splitRows.map(p => p.length));
+              data.forEach((row, idx) => {
+                const parts = splitRows[idx];
+                while (parts.length < maxParts) parts.push('');
+                row.splice(c, 1, ...parts);
+              });
+              renderSheetSelector();
+              renderGrid(true);
+              syncExcelToTxt();
+              showToast(`Split Column ${colLetter(c)} into ${maxParts} columns`);
+            }
+          }
+        ]);
+      });
+
+      el.btnMergeCol.addEventListener('click', () => {
+        const c = state.selected.c;
+        const data = activeData();
+        if (c >= data[0].length - 1) { showToast('Select a column with a right neighbor to merge'); return; }
+        openModal(`Merge Columns ${colLetter(c)} & ${colLetter(c + 1)}`, `Joiner text:<input id="mergeJoinIn" class="modal-field" type="text" value=" " />`, [
+          { label: 'Cancel' },
+          {
+            label: 'Merge',
+            className: 'btn-primary',
+            onClick: () => {
+              const joiner = document.getElementById('mergeJoinIn').value;
+              pushHistory();
+              data.forEach(row => {
+                const merged = [row[c], row[c + 1]].filter(x => x !== '').join(joiner);
+                row.splice(c, 2, merged);
+              });
+              renderSheetSelector();
+              renderGrid(true);
+              syncExcelToTxt();
+              showToast(`Merged ${colLetter(c)} and ${colLetter(c + 1)}`);
+            }
+          }
+        ]);
+      });
+
+      el.btnFreezeRow.addEventListener('click', () => {
+        state.freezeRow1 = !state.freezeRow1;
+        el.btnFreezeRow.classList.toggle('active', state.freezeRow1);
+        renderVisibleRows();
+        scheduleAutoSave();
+      });
+
+      // Row 1 -> Column Headers toggle
+      el.btnRow1ToHeaders.addEventListener('click', () => {
+        pushHistory();
+        const sheet = activeSheet();
+        const row0 = activeData()[0] || [];
+        if (!sheet.colNames) sheet.colNames = {};
+        const usedCols = getUsedBounds(activeData()).cols;
+        let matchesAll = usedCols > 0;
+        for (let c = 0; c < usedCols; c++) {
+          const expect = String(row0[c] || '').trim();
+          const cur = String(sheet.colNames[c] || '').trim();
+          if (expect !== cur) { matchesAll = false; break; }
+        }
+        if (matchesAll) {
+          sheet.colNames = {};
+          showToast('Reset column headers to A, B, C...');
+        } else {
+          for (let c = 0; c < usedCols; c++) {
+            const v = String(row0[c] || '').trim();
+            if (v) sheet.colNames[c] = v;
+            else delete sheet.colNames[c];
+          }
+          showToast('Promoted Row 1 to column headers');
+        }
+        renderHeaders();
+        updateSelectedLabel();
+        scheduleAutoSave();
+      });
+
+      // Format Popover (UPPER, lower, Title, Trim, Pad Zeros)
+      function positionPopoverNear(pop, btn) {
+        const rect = btn.getBoundingClientRect();
+        pop.style.left = Math.min(window.innerWidth - 250, Math.max(8, rect.left)) + 'px';
+        pop.style.top = (rect.bottom + 4) + 'px';
+        pop.classList.toggle('visible');
+      }
+
+      function transformSelection(fn, label) {
+        const rng = normalizedRange();
+        pushHistory();
+        const data = activeData();
+        let count = 0;
+        for (let r = rng.r1; r <= rng.r2; r++) {
+          for (let c = rng.c1; c <= rng.c2; c++) {
+            if (data[r] && data[r][c] !== undefined) {
+              data[r][c] = fn(String(data[r][c]));
+              count++;
+            }
+          }
+        }
+        el.formatPopover.classList.remove('visible');
+        renderGrid(false);
+        syncExcelToTxt();
+        showToast(`${label} (${count} cell${count === 1 ? '' : 's'})`);
+      }
+
+      el.btnFormatMenu.addEventListener('click', (e) => {
+        e.stopPropagation();
+        el.presetsPopover.classList.remove('visible');
+        positionPopoverNear(el.formatPopover, el.btnFormatMenu);
+      });
+      el.fmtUpper.addEventListener('click', () => transformSelection(s => s.toUpperCase(), 'UPPERCASE'));
+      el.fmtLower.addEventListener('click', () => transformSelection(s => s.toLowerCase(), 'lowercase'));
+      el.fmtTitle.addEventListener('click', () => transformSelection(s => s.toLowerCase().replace(/\b\w/g, m => m.toUpperCase()), 'Title Case'));
+      el.fmtTrimSel.addEventListener('click', () => transformSelection(s => s.trim().replace(/\s+/g, ' '), 'Trimmed selection'));
+      el.fmtPadZero.addEventListener('click', () => {
+        el.formatPopover.classList.remove('visible');
+        openModal('Pad Leading Zeros', 'Target digit width (e.g. 5 turns 101 into 00101):<input id="padZeroWidth" class="modal-field" type="number" min="2" max="20" value="5" />', [
+          { label: 'Cancel' },
+          {
+            label: 'Apply',
+            className: 'btn-primary',
+            onClick: () => {
+              const w = Math.max(1, parseInt(document.getElementById('padZeroWidth').value, 10) || 5);
+              transformSelection(s => /^\d+$/.test(s.trim()) ? s.trim().padStart(w, '0') : s, `Zero-padded to ${w} digits`);
+            }
+          }
+        ]);
+      });
+
+      // Presets / Templates Popover
+      const PRESETS_KEY = 'live_excel_presets_v1';
+      const BUILTIN_PRESETS = [
+        { id: 'bank', name: 'Bank / Payroll (#~#)', sep: '#~#', esc: true, colNames: { 0: 'Name', 1: 'Account No', 2: 'IFSC', 3: 'Amount' }, colRules: { 0: 'required', 2: 'ifsc', 3: 'numeric' } },
+        { id: 'ecr', name: 'EPFO ECR (#~#)', sep: '#~#', esc: true, colNames: { 0: 'UAN', 1: 'Member Name', 2: 'Gross Wages', 3: 'EPF Wages' }, colRules: { 0: 'uan12', 1: 'required', 2: 'numeric', 3: 'numeric' } },
+        { id: 'csv', name: 'Standard CSV (,)', sep: ',', esc: true, colNames: {}, colRules: {} },
+        { id: 'pipe', name: 'Pipe Delimited (|)', sep: '|', esc: true, colNames: {}, colRules: {} }
+      ];
+
+      function getCustomPresets() {
+        try { return JSON.parse(localStorage.getItem(PRESETS_KEY) || '[]'); } catch { return []; }
+      }
+      function saveCustomPresets(list) {
+        try { localStorage.setItem(PRESETS_KEY, JSON.stringify(list)); } catch {}
+      }
+
+      function applyPresetObj(p) {
+        pushHistory();
+        state.separator = p.sep || '#~#';
+        state.escapeSeparator = p.esc !== false;
+        el.sepInput.value = state.separator;
+        el.escapeToggle.checked = state.escapeSeparator;
+        const matchOpt = Array.from(el.sepPreset.options).find(o => o.value === state.separator);
+        if (matchOpt) el.sepPreset.value = state.separator;
+        activeSheet().colNames = Object.assign({}, p.colNames || {});
+        activeSheet().colRules = Object.assign({}, p.colRules || {});
+        if (p.colWidths) activeSheet().colWidths = Object.assign({}, p.colWidths);
+        el.presetsPopover.classList.remove('visible');
+        renderGrid(true);
+        syncExcelToTxt();
+        showToast(`Applied preset: ${p.name}`);
+      }
+
+      function renderPresetsPopover() {
+        const customs = getCustomPresets();
+        const all = [
+          ...BUILTIN_PRESETS.map(p => ({ ...p, builtin: true })),
+          ...customs.map((p, idx) => ({ ...p, customIdx: idx }))
+        ];
+        el.presetsList.innerHTML = all.map((p, i) => `
+          <div style="display:flex;align-items:center;gap:4px;">
+            <button class="col-popover-item" data-preset-idx="${i}" style="flex:1;">${htmlEsc(p.name)}</button>
+            ${p.builtin ? '' : `<button class="btn btn-sm" data-del-preset="${p.customIdx}" title="Delete preset" style="padding:2px 6px;">✕</button>`}
+          </div>
+        `).join('');
+        el.presetsList.querySelectorAll('[data-preset-idx]').forEach(btn => {
+          btn.addEventListener('click', () => applyPresetObj(all[Number(btn.dataset.presetIdx)]));
+        });
+        el.presetsList.querySelectorAll('[data-del-preset]').forEach(btn => {
+          btn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const list = getCustomPresets();
+            list.splice(Number(btn.dataset.delPreset), 1);
+            saveCustomPresets(list);
+            renderPresetsPopover();
+          });
+        });
+      }
+
+      el.btnPresetsMenu.addEventListener('click', (e) => {
+        e.stopPropagation();
+        el.formatPopover.classList.remove('visible');
+        renderPresetsPopover();
+        positionPopoverNear(el.presetsPopover, el.btnPresetsMenu);
+      });
+
+      el.btnSavePreset.addEventListener('click', () => {
+        el.presetsPopover.classList.remove('visible');
+        openModal('Save Current Setup as Preset', 'Preset Name:<input id="newPresetName" class="modal-field" type="text" placeholder="e.g. Monthly Salary Upload" maxlength="40" />', [
+          { label: 'Cancel' },
+          {
+            label: 'Save Preset',
+            className: 'btn-primary',
+            onClick: () => {
+              const name = (document.getElementById('newPresetName').value || '').trim();
+              if (!name) return;
+              const list = getCustomPresets();
+              list.push({
+                name,
+                sep: state.separator,
+                esc: state.escapeSeparator,
+                colNames: activeSheet().colNames || {},
+                colRules: activeSheet().colRules || {},
+                colWidths: activeSheet().colWidths || {}
+              });
+              saveCustomPresets(list);
+              showToast(`Saved preset "${name}"`);
+            }
+          }
+        ]);
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#formatPopover') && !e.target.closest('#btnFormatMenu')) el.formatPopover.classList.remove('visible');
+        if (!e.target.closest('#presetsPopover') && !e.target.closest('#btnPresetsMenu')) el.presetsPopover.classList.remove('visible');
+      });
+
+      // One-Click Data Cleanup
+      el.btnTrimSpaces.addEventListener('click', () => {
+        pushHistory();
+        const data = activeData();
+        for (let r = 0; r < data.length; r++) for (let c = 0; c < data[r].length; c++) data[r][c] = data[r][c].trim();
+        renderGrid(true);
+        syncExcelToTxt();
+        showToast('Trimmed extra spaces');
+      });
+
+      el.btnRemoveBlankRows.addEventListener('click', () => {
+        pushHistory();
+        const data = activeData();
+        const used = trimToUsedRange(data);
+        const filtered = used.filter(row => row.some(cell => cell.trim() !== ''));
+        activeSheet().data = normalizeGrid(filtered);
+        state.selected.r = Math.min(state.selected.r, activeSheet().data.length - 1);
+        renderSheetSelector();
+        renderGrid(true);
+        syncExcelToTxt();
+        showToast(`Removed ${data.length - activeSheet().data.length} blank row(s)`);
+      });
+
+      el.btnDedupeRows.addEventListener('click', () => {
+        pushHistory();
+        const data = activeData();
+        const used = trimToUsedRange(data);
+        const seen = new Set();
+        const unique = [];
+        for (const row of used) {
+          const key = JSON.stringify(row);
+          if (!seen.has(key)) { seen.add(key); unique.push(row); }
+        }
+        activeSheet().data = normalizeGrid(unique);
+        state.selected.r = Math.min(state.selected.r, activeSheet().data.length - 1);
+        renderSheetSelector();
+        renderGrid(true);
+        syncExcelToTxt();
+        showToast(`Removed ${data.length - unique.length} duplicate row(s)`);
+      });
+
+      // Cell Color Highlighting
+      document.querySelectorAll('.swatch-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          pushHistory();
+          const color = btn.dataset.color;
+          const rng = normalizedRange();
+          const colors = activeSheet().cellColors;
+          for (let r = rng.r1; r <= rng.r2; r++) {
+            for (let c = rng.c1; c <= rng.c2; c++) {
+              if (color) colors[`${r}:${c}`] = color;
+              else delete colors[`${r}:${c}`];
+            }
+          }
+          renderVisibleRows();
+          scheduleAutoSave();
+        });
+      });
+
+      el.btnUndo.addEventListener('click', undo);
+      el.btnRedo.addEventListener('click', redo);
+
+      el.btnClearAll.addEventListener('click', () => {
+        openModal('Clear All Data?', 'Clears all cells in the active worksheet and TXT editor (Undo with Ctrl+Z).', [
+          { label: 'Cancel' },
+          {
+            label: 'Clear All',
+            className: 'btn-danger',
+            onClick: () => {
+              pushHistory();
+              activeSheet().data = normalizeGrid([['']]);
+              activeSheet().cellColors = {};
+              state.selected = { r: 0, c: 0 };
+              state.range = { r1: 0, c1: 0, r2: 0, c2: 0 };
+              renderSheetSelector();
+              renderGrid(true);
+              syncExcelToTxt();
+              showToast('Cleared current worksheet');
+            }
+          }
+        ]);
+      });
+
+      el.btnSelectAll.addEventListener('click', () => { el.txtEditor.focus(); el.txtEditor.select(); showToast('Selected all TXT content'); });
+
+      el.btnCopyAll.addEventListener('click', async () => {
+        const rng = normalizedRange();
+        let text = el.txtEditor.value;
+        if (rng.r1 !== rng.r2 || rng.c1 !== rng.c2) {
+          const data = activeData();
+          const lines = [];
+          for (let r = rng.r1; r <= rng.r2; r++) {
+            const cols = [];
+            for (let c = rng.c1; c <= rng.c2; c++) cols.push(data[r][c] || '');
+            lines.push(cols.join('\t'));
+          }
+          text = lines.join('\n');
+        }
+        try { await navigator.clipboard.writeText(text); } catch {
+          el.txtEditor.select(); document.execCommand('copy');
+        }
+        showToast('Copied to clipboard');
+      });
+
+      el.sepInput.addEventListener('input', () => {
+        const val = el.sepInput.value;
+        if (!val) return;
+        pushHistory();
+        state.separator = val;
+        const matchOpt = Array.from(el.sepPreset.options).find(o => o.value === val);
+        if (matchOpt) el.sepPreset.value = val;
+        syncExcelToTxt();
+      });
+
+      el.sepPreset.addEventListener('change', () => {
+        pushHistory();
+        state.separator = el.sepPreset.value;
+        el.sepInput.value = state.separator;
+        syncExcelToTxt();
+      });
+
+      el.escapeToggle.addEventListener('change', () => {
+        state.escapeSeparator = el.escapeToggle.checked;
+        if (!state.escapeSeparator && activeData().some(r => r.some(c => c.includes(getEffectiveSeparator())))) {
+          showNotice(`Warning: Safe Escape is OFF and cells contain "${getEffectiveSeparator()}".`);
+        } else hideNotice();
+        syncExcelToTxt();
+      });
+
+      el.wrapToggle.addEventListener('change', () => {
+        el.txtEditor.classList.toggle('wrap-lines', el.wrapToggle.checked);
+        el.txtBackdrop.classList.toggle('wrap-lines', el.wrapToggle.checked);
+      });
+
+      el.sheetSelector.addEventListener('change', () => {
+        state.activeSheetIndex = parseInt(el.sheetSelector.value, 10) || 0;
+        state.selected = { r: 0, c: 0 };
+        state.range = { r1: 0, c1: 0, r2: 0, c2: 0 };
+        renderGrid(true);
+        syncExcelToTxt();
+      });
+
+      el.btnDismissNotice.addEventListener('click', hideNotice);
+
+      el.btnHelp.addEventListener('click', () => {
+        openModal(
+          'Features & Data Integrity Rules',
+          `<p style="margin-top:0"><strong>Safe Escape:</strong> Escapes <code>${htmlEsc(state.separator)}</code>, <code>\\</code>, and newlines inside cells so columns never split unexpectedly.</p>` +
+          `<p><strong>Continuous Duplicate Check:</strong> Off by default. Enable per column via the header <code>▾</code> menu (orange dot on headers, red marker on duplicate cells).</p>` +
+          `<p style="margin-bottom:0"><strong>Auto-Save &amp; Shortcuts:</strong> Changes auto-save locally in your browser. Shortcuts: <code>Ctrl+Z</code> Undo, <code>Ctrl+Y</code> Redo, <code>Ctrl+F</code> Find &amp; Replace (with Regex), <code>Shift+Click</code> or drag for multi-cell range.</p>`,
+          [{ label: 'Got it', className: 'btn-primary' }]
+        );
+      });
+
+      /* =========================================================
+       * 13. FIND & REPLACE (WITH REGEX)
+       * ========================================================= */
+      function buildFindRegex() {
+        const q = el.findQuery.value;
+        if (!q) return null;
+        const flags = el.findCase.checked ? 'g' : 'gi';
+        if (el.findRegex.checked) return new RegExp(q, flags);
+        return new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), flags);
+      }
+
+      function toggleFindBar(show) {
+        el.findBar.classList.toggle('visible', show);
+        if (show) { el.findQuery.focus(); el.findQuery.select(); updateFindMatches(); }
+        else { state.findMatches = []; state.findCursor = -1; renderVisibleRows(); }
+      }
+
+      function updateFindMatches() {
+        state.findMatches = [];
+        state.findCursor = -1;
+        let rx;
+        try { rx = buildFindRegex(); } catch (err) {
+          el.findCount.textContent = 'Invalid regex';
+          renderVisibleRows();
+          return;
+        }
+        if (!rx) { el.findCount.textContent = ''; renderVisibleRows(); return; }
+        const data = activeData();
+        for (let r = 0; r < data.length; r++) {
+          for (let c = 0; c < data[r].length; c++) {
+            rx.lastIndex = 0;
+            if (rx.test(data[r][c])) state.findMatches.push({ r, c });
+          }
+        }
+        el.findCount.textContent = `${state.findMatches.length} match(es)`;
+        renderVisibleRows();
+      }
+
+      el.btnFind.addEventListener('click', () => toggleFindBar(!el.findBar.classList.contains('visible')));
+      el.btnCloseFind.addEventListener('click', () => toggleFindBar(false));
+      el.findQuery.addEventListener('input', updateFindMatches);
+      el.findCase.addEventListener('change', updateFindMatches);
+      el.findRegex.addEventListener('change', updateFindMatches);
+
+      el.btnFindNext.addEventListener('click', () => {
+        if (!state.findMatches.length) return;
+        state.findCursor = (state.findCursor + 1) % state.findMatches.length;
+        const m = state.findMatches[state.findCursor];
+        focusCell(m.r, m.c);
+        el.findCount.textContent = `${state.findCursor + 1} / ${state.findMatches.length}`;
+      });
+
+      el.btnReplaceOne.addEventListener('click', () => {
+        let rx; try { rx = buildFindRegex(); } catch { return; }
+        if (!rx || !state.findMatches.length) return;
+        if (state.findCursor < 0) state.findCursor = 0;
+        const m = state.findMatches[state.findCursor];
+        pushHistory();
+        activeData()[m.r][m.c] = activeData()[m.r][m.c].replace(rx, el.replaceQuery.value);
+        syncExcelToTxt();
+        updateFindMatches();
+      });
+
+      el.btnReplaceAll.addEventListener('click', () => {
+        let rx; try { rx = buildFindRegex(); } catch { return; }
+        if (!rx) return;
+        pushHistory();
+        let count = 0;
+        const data = activeData();
+        for (let r = 0; r < data.length; r++) {
+          for (let c = 0; c < data[r].length; c++) {
+            rx.lastIndex = 0;
+            if (rx.test(data[r][c])) {
+              rx.lastIndex = 0;
+              data[r][c] = data[r][c].replace(rx, el.replaceQuery.value);
+              count++;
+            }
+          }
+        }
+        renderGrid(true);
+        syncExcelToTxt();
+        updateFindMatches();
+        showToast(`Replaced in ${count} cell(s)`);
+      });
+
+      /* =========================================================
+       * 14. IMPORT & EXPORT (EXCEL + TXT)
+       * ========================================================= */
+      function hasSheetJS() { return typeof window.XLSX !== 'undefined' && !window.__xlsxLoadFailed; }
+
+      async function handleExcelFile(file) {
+        if (!file) return;
+        setSyncStatus('updating', 'Importing...');
+        try {
+          const ext = file.name.split('.').pop().toLowerCase();
+          const baseName = file.name.replace(/\.[^.]+$/, '');
+          let sheets = [];
+          if (ext === 'csv' && !hasSheetJS()) {
+            sheets = [createSheetObj('Sheet1', BuiltInXLSX.parseCsvText(await file.text()))];
+          } else if (hasSheetJS()) {
+            const buf = await file.arrayBuffer();
+            const wb = window.XLSX.read(buf, { type: 'array', cellDates: true, raw: false });
+            let hasFormulas = false;
+            sheets = wb.SheetNames.map(name => {
+              const ws = wb.Sheets[name];
+              const ref = ws['!ref'];
+              if (!ref) return createSheetObj(name, [['']]);
+              const range = window.XLSX.utils.decode_range(ref);
+              const grid = [];
+              for (let r = range.s.r; r <= range.e.r; r++) {
+                const row = [];
+                for (let c = range.s.c; c <= range.e.c; c++) {
+                  const cell = ws[window.XLSX.utils.encode_cell({ r, c })];
+                  if (!cell) row.push('');
+                  else {
+                    if (cell.f) hasFormulas = true;
+                    row.push(cell.w !== undefined ? String(cell.w) : (cell.v !== undefined ? String(cell.v) : ''));
+                  }
+                }
+                grid.push(row);
+              }
+              return createSheetObj(name, normalizeGrid(grid));
+            });
+            if (hasFormulas || wb.SheetNames.length > 1) {
+              const notes = [];
+              if (wb.SheetNames.length > 1) notes.push(`${wb.SheetNames.length} worksheets loaded (all preserved on .xlsx export).`);
+              if (hasFormulas) notes.push('Formulas imported as evaluated text; TXT cannot retain formulas.');
+              showNotice(notes.join(' '));
+            } else hideNotice();
+          } else if (ext === 'xlsx' || ext === 'xlsm') {
+            sheets = (await BuiltInXLSX.parseXlsxBuffer(await file.arrayBuffer())).sheets;
+          } else {
+            throw new Error('Legacy .xls requires SheetJS (online) or convert to .xlsx/.csv.');
+          }
+          pushHistory();
+          state.sheets = sheets.length ? sheets : [createSheetObj('Sheet1', [['']])];
+          state.activeSheetIndex = 0;
+          state.sourceFilename = baseName || 'Spreadsheet';
+          state.selected = { r: 0, c: 0 };
+          state.range = { r1: 0, c1: 0, r2: 0, c2: 0 };
+          renderSheetSelector();
+          renderGrid(true);
+          syncExcelToTxt();
+          showToast(`Imported ${file.name}`);
+        } catch (err) {
+          setSyncStatus('error', 'Import Error');
+          showNotice('Could not import Excel file: ' + err.message);
+        }
+      }
+
+      async function handleTxtFile(file) {
+        if (!file) return;
+        setSyncStatus('updating', 'Importing...');
+        try {
+          const text = (await file.text()).replace(/^\uFEFF/, '');
+          pushHistory();
+          el.txtEditor.value = text;
+          state.sourceFilename = file.name.replace(/\.[^.]+$/, '') || 'TXT_Import';
+          syncTxtToExcel();
+          showToast(`Imported ${file.name}`);
+        } catch (err) {
+          setSyncStatus('error', 'Import Error');
+          showNotice('Could not import TXT file: ' + err.message);
+        }
+      }
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      el.btnImportExcel.addEventListener('click', () => { el.excelFileInput.value = ''; el.excelFileInput.click(); });
+      el.excelFileInput.addEventListener('change', e => handleExcelFile(e.target.files[0]));
+      el.btnImportTxt.addEventListener('click', () => { el.txtFileInput.value = ''; el.txtFileInput.click(); });
+      el.txtFileInput.addEventListener('change', e => handleTxtFile(e.target.files[0]));
+
+      function warnIfValidationIssues() {
+        const issues = computeValidationIssues();
+        if (issues.size > 0) {
+          showNotice(`Warning: ${issues.size} cell(s) fail column validation rules (highlighted in amber).`);
+        }
+      }
+
+      el.btnDownloadExcel.addEventListener('click', () => {
+        try {
+          warnIfValidationIssues();
+          const filename = `${state.sourceFilename}_edited.xlsx`;
+          if (hasSheetJS()) {
+            const wb = window.XLSX.utils.book_new();
+            state.sheets.forEach(s => {
+              const exportData = trimToUsedRange(s.data);
+              const ws = window.XLSX.utils.aoa_to_sheet(exportData);
+              for (let r = 0; r < exportData.length; r++) {
+                for (let c = 0; c < exportData[r].length; c++) {
+                  const v = exportData[r][c];
+                  if (typeof v === 'string' && /^0\d+/.test(v)) ws[window.XLSX.utils.encode_cell({ r, c })] = { t: 's', v };
+                }
+              }
+              window.XLSX.utils.book_append_sheet(wb, ws, s.name.slice(0, 31) || 'Sheet');
+            });
+            const out = window.XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+            triggerDownload(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), filename);
+          } else {
+            triggerDownload(new Blob([BuiltInXLSX.exportSheetsToXlsxBytes(state.sheets.map(sh => ({ name: sh.name, data: trimToUsedRange(sh.data) })))], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), filename);
+          }
+          showToast(`Downloaded ${filename}`);
+        } catch (err) {
+          setSyncStatus('error', 'Export Error');
+          showNotice('Excel export failed: ' + err.message);
+        }
+      });
+
+      el.btnDownloadTxt.addEventListener('click', () => {
+        try {
+          warnIfValidationIssues();
+          const filename = `${state.sourceFilename}_edited.txt`;
+          const crlfText = el.txtEditor.value.replace(/\r\n/g, '\n').replace(/\r/g, '\n').replace(/\n/g, '\r\n');
+          triggerDownload(new Blob([crlfText], { type: 'text/plain;charset=utf-8' }), filename);
+          showToast(`Downloaded ${filename} (UTF-8 CRLF)`);
+        } catch (err) {
+          setSyncStatus('error', 'Export Error');
+          showNotice('TXT export failed: ' + err.message);
+        }
+      });
+
+      function setupDropZone(zone, handler) {
+        zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+        zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+        zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('drag-over'); if (e.dataTransfer?.files?.[0]) handler(e.dataTransfer.files[0]); });
+      }
+      setupDropZone(el.gridContainer, handleExcelFile);
+      setupDropZone(el.txtWrap, handleTxtFile);
+
+      /* =========================================================
+       * 15. GLOBAL KEYBOARD SHORTCUTS
+       * ========================================================= */
+      document.addEventListener('keydown', (e) => {
+        const mod = e.ctrlKey || e.metaKey;
+        if (!mod) {
+          if (e.key === 'Escape') { closeModal(); toggleFindBar(false); el.colPopover.classList.remove('visible'); }
+          return;
+        }
+        const key = e.key.toLowerCase();
+        if (key === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+        else if (key === 'y' || (key === 'z' && e.shiftKey)) { e.preventDefault(); redo(); }
+        else if (key === 'f') { e.preventDefault(); toggleFindBar(true); }
+      });
+
+      window.__hubBridge = window.__hubBridge || {};
+      window.__hubBridge.getActiveExcelRows = function () {
+        return {
+          name: `${state.sourceFilename || 'Live Excel'} (${activeSheet().name})`,
+          rows: trimToUsedRange(activeData())
+        };
+      };
+
+      /* =========================================================
+       * 16. INITIALIZE
+       * ========================================================= */
+      
+      function init() {
+        const restored = tryLoadAutoSave();
+        el.engineBadge.textContent = hasSheetJS() ? 'Engine: SheetJS + Built-in Fallback' : 'Engine: Built-in Offline XLSX/CSV';
+        renderSheetSelector();
+        renderGrid(true);
+        syncExcelToTxt();
+        updateHistoryButtons();
+        if (restored) showToast('Restored auto-saved session');
+      }
+
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+      else init();
+    })();
+  </script>
+</body>
+</html>
